@@ -78,7 +78,7 @@ const nextConfig = {
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
       {
-        source: '/:path*/opengraph-image:rest*',
+        source: '/(.*)opengraph-image(.*)',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
       {
