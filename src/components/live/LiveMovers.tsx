@@ -66,7 +66,16 @@ export function LiveMovers({ rows, newestData, nextRelease }: Props) {
 
       <div className="grid md:grid-cols-2 gap-10">
         <MoversList title="Rising pressure vs own normal" rows={rising} />
-        <MoversList title="Easing vs own normal" rows={easing} />
+        {easing.length > 0 ? (
+          <MoversList title="Easing vs own normal" rows={easing} />
+        ) : (
+          <div>
+            <h3 className="text-sm font-medium uppercase tracking-wider text-foreground-muted mb-4">Easing vs own normal</h3>
+            <p className="text-sm text-foreground-muted border-y border-border py-3">
+              No tracked country is easing clearly below its own normal this week (score under 40).
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

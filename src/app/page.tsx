@@ -16,6 +16,7 @@ import { LiveMovers } from '@/components/live/LiveMovers';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
 import { computeReleases, loadLatestPeriods } from '@/lib/calendar/releases';
 import { loadLatestLive, newestReference, liveTone, LIVE_TONE_LABEL, LIVE_TONE_TEXT_CLASS, type LiveCountry } from '@/lib/live/present';
+import { displayCompany } from '@/lib/ui/company';
 
 export const metadata: Metadata = {
   title: 'The Human Index — Civilizational Stress Tracker',
@@ -615,7 +616,7 @@ export default async function HomePage() {
                   {countries.find((c) => c.country_code === l.country_code)?.flag_emoji ?? '🌐'}
                 </Link>
                 <span className="font-serif text-base sm:text-lg font-semibold flex-1 min-w-0 truncate">
-                  {l.company}
+                  {displayCompany(l.company)}
                 </span>
                 {l.is_ai_driven && (
                   <span
@@ -633,7 +634,7 @@ export default async function HomePage() {
                     {formatLayoffCount(l.people_affected)}
                   </div>
                   <div className="text-[10px] uppercase tracking-wider text-foreground-subtle">
-                    affected
+                    {l.people_affected ? 'affected' : 'not disclosed'}
                   </div>
                 </div>
                 <time

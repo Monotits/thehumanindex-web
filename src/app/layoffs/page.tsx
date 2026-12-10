@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
 import { SourceAttribution } from '@/components/ui/SourceAttribution';
 import { cn } from '@/lib/ui/cn';
+import { displayCompany } from '@/lib/ui/company';
 
 // ISR: content is English-only (getActiveLocale() is pinned), so nothing here
 // depends on the request. Cached pages answer crawlers in ~100ms instead of 1.5-2s.
@@ -356,7 +357,7 @@ function LayoffRowItem({
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2 flex-wrap">
           <h4 className="font-serif text-lg font-semibold leading-snug">
-            {layoff.company}
+            {displayCompany(layoff.company)}
           </h4>
           {layoff.industry && (
             <span className="text-xs text-foreground-subtle uppercase tracking-wide">

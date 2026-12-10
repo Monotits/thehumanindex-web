@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTheme, ThemeConfig } from '@/lib/theme'
 import { LayoffSummary, LayoffEvent } from '@/lib/layoffData'
+import { displayCompany } from '@/lib/ui/company'
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -352,7 +353,7 @@ function LayoffEventCard({ event, theme, themeId }: {
             borderRadius: isTerminal ? 2 : 4,
             border: isTerminal ? `1px solid ${industryColor}40` : 'none',
           }}>
-            {event.company}
+            {displayCompany(event.company)}
           </span>
 
           {/* Employee count */}

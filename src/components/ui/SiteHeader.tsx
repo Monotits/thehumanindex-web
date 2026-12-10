@@ -24,10 +24,10 @@ interface NavLink {
 const PRIMARY_NAV: NavLink[] = [
   { href: '/',            label: 'Home' },
   { href: '/countries',   label: 'Countries' },
+  { href: '/top-10',      label: 'Rankings' },
   { href: '/topics',      label: 'Topics' },
   { href: '/pulse',       label: 'Pulse' },
   { href: '/research',    label: 'Research' },
-  { href: '/layoffs',     label: 'Layoffs' },
   { href: '/methodology', label: 'Methodology', shortLabel: 'Method' },
   { href: '/transparency',label: 'Transparency', shortLabel: 'Trust' },
 ];

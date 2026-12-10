@@ -394,7 +394,7 @@ export default async function CountryDetailPage({
       facts.push({
         q: `What drives stress in ${country.name}?`,
         a: `${country.name}'s highest-stress domain is ${META_LABELS[hi[0]].toLowerCase()} (${hi[1].toFixed(1)}/100) and its lowest is ${META_LABELS[lo[0]].toLowerCase()} (${lo[1].toFixed(1)}/100).` +
-          (ind ? ` The single indicator furthest into stress is ${ind.meta!.name.toLowerCase()} at ${formatRaw(Number(ind.v.raw_value), ind.meta!.unit)} (${ind.meta!.source_org ?? 'source on page'}, ${ind.v.reference_date.slice(0, 4)}).` : ''),
+          (ind ? ` The single indicator furthest into stress is ${ind.meta!.name.toLowerCase()} at ${formatRaw(Number(ind.v.raw_value), ind.meta!.unit)} (${citeWithYear(ind.meta!.source_org ?? 'source on page', ind.v.reference_date.slice(0, 4))}).` : ''),
       });
     }
     if (live) {
@@ -883,4 +883,8 @@ function IndicatorRowItem({
       </div>
     </li>
   );
+}
+
+function citeWithYear(src: string, year: string): string {
+  return src.includes(year) ? src : `${src}, ${year}`;
 }

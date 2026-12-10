@@ -12,6 +12,8 @@ import { PageViewBeacon } from '@/components/PageViewBeacon';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
 import { ItemListJsonLd, BreadcrumbJsonLd } from '@/components/JsonLd';
+import { KeyFacts, longDateUTC, ordinal, type Fact } from '@/components/geo/KeyFacts';
+import { formatRaw } from '@/lib/share/rankings';
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
 
@@ -23,6 +25,20 @@ interface Ranked {
   score: number | null;
   rawValue?: number | null;
   history?: Array<number | null>;
+}
+
+interface IndicatorMeta {
+  name: string;
+  unit: string | null;
+  source_org: string | null;
+}
+
+interface RankingData {
+  top: Ranked[];
+  rest: Ranked[];
+  total: number;
+  indicator: IndicatorMeta | null;
+  asOf: string | null;
 }
 
 export async function generateStaticParams() {
@@ -49,10 +65,11 @@ export async function generateMetadata({
   };
 }
 
-async function loadRanking(entry: Top10Entry): Promise<Ranked[]> {
+async function loadRanking(entry: Top10Entry): Promise<RankingData> {
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const sbKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!sbUrl || !sbKey) return [];
+  const empty: RankingData = { top: [], rest: [], total: 0, indicator: null, asOf: null };
+  if (!sbUrl || !sbKey) return empty;
 
   const sb = createClient(sbUrl, sbKey);
 
@@ -70,13 +87,16 @@ async function loadRanking(entry: Top10Entry): Promise<Ranked[]> {
 
   // 2. Score lookup depends on the source kind
   let rows: Array<{ country_code: string; score: number | null; raw?: number | null }> = [];
+  let indicator: IndicatorMeta | null = null;
+  let asOf: string | null = null;
 
   if (entry.source.kind === 'composite') {
     const res = await sb
       .from('v_country_latest_composite')
-      .select('country_code, score_value');
-    rows = ((res.data ?? []) as Array<{ country_code: string; score_value: number }>)
-      .map((r) => ({ country_code: r.country_code, score: r.score_value }));
+      .select('country_code, score_value, computed_at');
+    const data = (res.data ?? []) as Array<{ country_code: string; score_value: number; computed_at: string | null }>;
+    asOf = data.map((r) => r.computed_at).filter(Boolean).sort().pop() ?? null;
+    rows = data.map((r) => ({ country_code: r.country_code, score: r.score_value }));
   } else if (entry.source.kind === 'meta') {
     const meta = entry.source.meta_index;
     const res = await sb
@@ -93,6 +113,8 @@ async function loadRanking(entry: Top10Entry): Promise<Ranked[]> {
   } else {
     // indicator
     const id = entry.source.indicator_id;
+    const meta = await sb.from('indicators').select('name, unit, source_org').eq('id', id).maybeSingle();
+    indicator = (meta.data as IndicatorMeta | null) ?? null;
     const res = await sb
       .from('v_country_latest_indicators')
       .select('country_code, raw_value, normalized_value')
@@ -118,6 +140,7 @@ async function loadRanking(entry: Top10Entry): Promise<Ranked[]> {
   });
   const limit = entry.limit ?? 10;
   const top = rows.slice(0, limit);
+  const restRows = rows.slice(limit);
 
   // 3. For composite rankings, attach a 60-day sparkline
   let historyMap = new Map<string, ReturnType<typeof pointsToDenseSeries>>();
@@ -134,7 +157,7 @@ async function loadRanking(entry: Top10Entry): Promise<Ranked[]> {
     );
   }
 
-  return top.map((r, i) => {
+  const toRanked = (r: (typeof rows)[number], i: number): Ranked => {
     const c = countryMap.get(r.country_code);
     return {
       country_code: r.country_code,
@@ -145,7 +168,48 @@ async function loadRanking(entry: Top10Entry): Promise<Ranked[]> {
       rawValue: r.raw,
       history: historyMap.get(r.country_code),
     };
+  };
+  return {
+    top: top.map(toRanked),
+    rest: restRows.map((r, i) => toRanked(r, i + limit)),
+    total: rows.length,
+    indicator,
+    asOf,
+  };
+}
+
+/** Answer-first sentences for search and answer engines, built from the shown numbers. */
+function buildFacts(entry: Top10Entry, data: RankingData): Fact[] {
+  const { top, rest, total, indicator, asOf } = data;
+  if (top.length < 3) return [];
+  const all = [...top, ...rest];
+  const fmt = (r: Ranked) =>
+    indicator && r.rawValue !== null && r.rawValue !== undefined
+      ? formatRaw(Number(r.rawValue), indicator.unit)
+      : r.score !== null ? `${r.score.toFixed(1)}/100` : '—';
+  const [a, b, c] = top;
+  const when = asOf ? `As of ${longDateUTC(asOf)}, ` : '';
+  const src = indicator?.source_org ? ` Source: ${indicator.source_org}.` : '';
+  const facts: Fact[] = [
+    {
+      q: `${entry.title.replace(/ in 20\d\d$/, '')}: which country ranks first?`,
+      a: `${when}${a.country_name} ranks first among the ${total} countries The Human Index tracks (${fmt(a)}), followed by ${b.country_name} (${fmt(b)}) and ${c.country_name} (${fmt(c)}).${src}`,
+    },
+  ];
+  const last = all[all.length - 1];
+  if (last && last !== c) {
+    facts.push({
+      q: `Which tracked country ranks last on this list?`,
+      a: `${last.country_name} is ${ordinal(last.rank)} of ${total} (${fmt(last)}).${src}`,
+    });
+  }
+  facts.push({
+    q: 'How is this ranking built?',
+    a: indicator
+      ? `Countries are ordered by their latest published value for ${indicator.name.toLowerCase()}, converted to a 0–100 stress score so it can feed the composite index. Every value links to its source on the country page.`
+      : `Countries are ordered by their latest ${entry.source.kind === 'composite' ? 'composite stress score' : 'meta-index score'} (0–100, higher = more stress), built from up to 29 indicators. See the methodology for weights and sources.`,
   });
+  return facts;
 }
 
 export default async function Top10Page({
@@ -157,14 +221,17 @@ export default async function Top10Page({
   const entry = getTop10Entry(slug);
   if (!entry) notFound();
 
-  const ranked = await loadRanking(entry);
+  const data = await loadRanking(entry);
+  const ranked = data.top;
+  const ind = data.indicator;
+  const facts = buildFacts(entry, data);
 
   const lensLabel =
     entry.source.kind === 'composite'
       ? 'composite stress score'
       : entry.source.kind === 'meta'
         ? `${META_LABELS[entry.source.meta_index]} meta-index`
-        : 'indicator value';
+        : ind?.name ?? 'indicator value';
 
   const pageUrl = `https://thehumanindex.org/top-10/${entry.slug}`;
 
@@ -197,7 +264,7 @@ export default async function Top10Page({
       <header className="border-b border-border bg-background-alt/40">
         <div className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="mb-3 flex items-center gap-3 text-xs uppercase tracking-wider text-foreground-muted font-medium">
-            <Link href="/countries" className="hover:text-foreground transition-colors">
+            <Link href="/top-10" className="hover:text-foreground transition-colors">
               ← Rankings
             </Link>
             {entry.source.kind === 'meta' && (
@@ -274,27 +341,32 @@ export default async function Top10Page({
                         className="hidden sm:inline-block"
                       />
                     )}
-                    <div className="text-right shrink-0">
-                      {r.rawValue !== undefined && r.rawValue !== null && (
-                        <div className="text-[10px] uppercase tracking-wider text-foreground-subtle">
-                          Raw
+                    {ind && r.rawValue !== undefined && r.rawValue !== null ? (
+                      <div className="text-right shrink-0">
+                        <div className="font-mono tabular-nums text-xl sm:text-2xl font-semibold">
+                          {formatRaw(Number(r.rawValue), ind.unit)}
                         </div>
-                      )}
-                      {r.rawValue !== undefined && r.rawValue !== null && (
-                        <div className="text-xs text-foreground-muted font-mono tabular-nums">
-                          {r.rawValue.toFixed(1)}
+                        <div className="text-xs text-foreground-subtle font-mono tabular-nums mt-0.5">
+                          stress{' '}
+                          <span style={{ color: b ? `var(--band-${b})` : undefined }}>
+                            {r.score !== null ? r.score.toFixed(0) : '—'}
+                          </span>
+                          /100
                         </div>
-                      )}
-                      <div
-                        className="font-mono tabular-nums text-xl sm:text-2xl font-semibold mt-1"
-                        style={{ color: b ? `var(--band-${b})` : undefined }}
-                      >
-                        {r.score !== null ? r.score.toFixed(1) : '—'}
                       </div>
-                      {b && (
-                        <StressBand band={b} score={null} showScore={false} variant="pill" size="sm" />
-                      )}
-                    </div>
+                    ) : (
+                      <div className="text-right shrink-0">
+                        <div
+                          className="font-mono tabular-nums text-xl sm:text-2xl font-semibold mt-1"
+                          style={{ color: b ? `var(--band-${b})` : undefined }}
+                        >
+                          {r.score !== null ? r.score.toFixed(1) : '—'}
+                        </div>
+                        {b && (
+                          <StressBand band={b} score={null} showScore={false} variant="pill" size="sm" />
+                        )}
+                      </div>
+                    )}
                   </Link>
                 </li>
               );
@@ -302,6 +374,39 @@ export default async function Top10Page({
           </ol>
         )}
       </section>
+
+      {/* ── POSITIONS 11+ ── */}
+      {data.rest.length > 0 && (
+        <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold mb-4">
+            The other {data.rest.length} tracked countries
+          </h2>
+          <ol className="grid sm:grid-cols-2 gap-x-8 max-w-3xl text-sm">
+            {data.rest.map((r) => (
+              <li key={r.country_code} className="border-b border-border">
+                <Link
+                  href={`/country/${r.country_code.toLowerCase()}`}
+                  className="flex items-center gap-3 py-2 hover:text-foreground text-foreground-muted"
+                >
+                  <span className="font-mono tabular-nums w-6 text-right">{r.rank}</span>
+                  <span aria-hidden="true">{r.flag_emoji ?? '🏳️'}</span>
+                  <span className="flex-1 truncate">{r.country_name}</span>
+                  <span className="font-mono tabular-nums">
+                    {ind && r.rawValue !== undefined && r.rawValue !== null
+                      ? formatRaw(Number(r.rawValue), ind.unit)
+                      : r.score !== null ? r.score.toFixed(1) : '—'}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          {ind?.source_org && (
+            <p className="mt-4 text-xs text-foreground-subtle">Source: {ind.source_org}. Latest published edition per country.</p>
+          )}
+        </section>
+      )}
+
+      <KeyFacts facts={facts} />
 
       {/* ── EDITORIAL ── */}
       {entry.editorial && (
@@ -322,7 +427,6 @@ export default async function Top10Page({
         </h2>
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {TOP_10_CATALOG.filter((e) => e.slug !== entry.slug)
-            .slice(0, 6)
             .map((e) => (
               <li key={e.slug}>
                 <Link

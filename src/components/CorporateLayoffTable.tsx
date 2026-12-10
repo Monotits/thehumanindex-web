@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTheme, ThemeConfig } from '@/lib/theme'
 import { CorporateLayoffSummary, CorporateLayoff, LayoffReason } from '@/lib/corporateLayoffs'
+import { displayCompany } from '@/lib/ui/company'
 
 const REASON_LABELS: Record<LayoffReason, { label: string; color: string; bg: string }> = {
   AI_DRIVEN: { label: 'AI-DRIVEN', color: '#ef4444', bg: '#ef444418' },
@@ -364,7 +365,7 @@ function LayoffRow({ layoff, theme, isTerminal, isBriefing, isLast }: {
             fontFamily: isTerminal ? theme.fontMono : theme.fontBody,
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {layoff.company}
+            {displayCompany(layoff.company)}
             {layoff.isNew && (
               <span style={{
                 fontSize: 8, color: '#ef4444', fontFamily: theme.fontMono,
