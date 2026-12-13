@@ -3,9 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { bandFor, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
 import { getTop10Entry } from '@/lib/ui/top10-catalog';
 
-// Cached for a day (ISR): crawlers re-fetch OG images constantly and each
-// uncached render cost Active CPU on the Hobby plan.
-export const revalidate = 86400;
+export const runtime = 'edge';
 export const alt = 'The Human Index — Country ranking';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
