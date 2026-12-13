@@ -79,7 +79,12 @@ const nextConfig = {
       },
       {
         source: '/(.*)opengraph-image(.*)',
-        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex' },
+          // Edge OG images answer max-age=0, so every crawler hit re-rendered them
+          // (top Active CPU route). Let Vercel's CDN keep them for a day.
+          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=86400, stale-while-revalidate=604800' },
+        ],
       },
       {
         source: '/:path*',
