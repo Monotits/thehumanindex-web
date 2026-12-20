@@ -120,17 +120,17 @@ export default async function PulseOGImage({
             >
               H
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>The Human Index</div>
+            <div style={{ display: 'flex', fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>The Human Index</div>
           </div>
-          <div style={{ fontSize: 16, color: PALETTE.fgMuted, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif' }}>
+          <div style={{ display: 'flex', fontSize: 16, color: PALETTE.fgMuted, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif' }}>
             Weekly Pulse
           </div>
         </div>
 
         {/* Country chip */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 64, marginBottom: 16 }}>
-          <div style={{ fontSize: 36 }}>{flag}</div>
-          <div style={{ fontSize: 20, color: PALETTE.fgMuted, fontFamily: 'sans-serif', letterSpacing: 1.2, textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', fontSize: 36 }}>{flag}</div>
+          <div style={{ display: 'flex', fontSize: 20, color: PALETTE.fgMuted, fontFamily: 'sans-serif', letterSpacing: 1.2, textTransform: 'uppercase' }}>
             {country}
           </div>
         </div>
@@ -139,6 +139,7 @@ export default async function PulseOGImage({
         <div style={{ display: 'flex', flex: 1, alignItems: 'flex-start' }}>
           <div
             style={{
+              display: 'flex',
               fontSize: title.length > 80 ? 52 : title.length > 50 ? 62 : 72,
               fontWeight: 600,
               lineHeight: 1.08,
@@ -152,10 +153,10 @@ export default async function PulseOGImage({
 
         {/* Footer */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 16, borderTop: `1px solid ${PALETTE.border}` }}>
-          <div style={{ fontSize: 16, color: PALETTE.fgMuted, fontFamily: 'sans-serif' }}>
+          <div style={{ display: 'flex', fontSize: 16, color: PALETTE.fgMuted, fontFamily: 'sans-serif' }}>
             {dateStr}
           </div>
-          <div style={{ fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif', letterSpacing: 0.5 }}>
+          <div style={{ display: 'flex', fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif', letterSpacing: 0.5 }}>
             thehumanindex.org/pulse
           </div>
         </div>

@@ -133,18 +133,18 @@ export default async function Top10OGImage({
             >
               H
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>The Human Index</div>
+            <div style={{ display: 'flex', fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>The Human Index</div>
           </div>
-          <div style={{ fontSize: 16, color: PALETTE.fgMuted, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif' }}>
+          <div style={{ display: 'flex', fontSize: 16, color: PALETTE.fgMuted, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif' }}>
             {`Live ranking · ${new Date().getFullYear()}`}
           </div>
         </div>
 
         {/* Headline */}
-        <div style={{ fontSize: 56, fontWeight: 600, lineHeight: 1.1, letterSpacing: -1, marginTop: 28, marginBottom: 8, maxWidth: 950 }}>
+        <div style={{ display: 'flex', fontSize: 56, fontWeight: 600, lineHeight: 1.1, letterSpacing: -1, marginTop: 28, marginBottom: 8, maxWidth: 950 }}>
           {entry.title}
         </div>
-        <div style={{ fontSize: 22, color: PALETTE.fgMuted, fontFamily: 'sans-serif', marginBottom: 28 }}>
+        <div style={{ display: 'flex', fontSize: 22, color: PALETTE.fgMuted, fontFamily: 'sans-serif', marginBottom: 28 }}>
           {entry.subhead}
         </div>
 
@@ -161,15 +161,16 @@ export default async function Top10OGImage({
                 borderBottom: `1px solid ${PALETTE.border}`,
               }}
             >
-              <div style={{ fontSize: 36, color: PALETTE.fgMuted, fontFamily: 'monospace', width: 60, fontWeight: 600 }}>
+              <div style={{ display: 'flex', fontSize: 36, color: PALETTE.fgMuted, fontFamily: 'monospace', width: 60, fontWeight: 600 }}>
                 {i + 1}
               </div>
-              <div style={{ fontSize: 44 }}>{t.flag_emoji ?? '🏳️'}</div>
-              <div style={{ flex: 1, fontSize: 32, fontWeight: 500 }}>
+              <div style={{ display: 'flex', fontSize: 44 }}>{t.flag_emoji ?? '🏳️'}</div>
+              <div style={{ display: 'flex', flex: 1, fontSize: 32, fontWeight: 500 }}>
                 {t.country_name}
               </div>
               <div
                 style={{
+                  display: 'flex',
                   fontSize: 40,
                   fontFamily: 'monospace',
                   fontWeight: 600,
@@ -184,10 +185,10 @@ export default async function Top10OGImage({
 
         {/* Footer */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 16 }}>
-          <div style={{ fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif' }}>
+          <div style={{ display: 'flex', fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif' }}>
             Updated daily · sourced from official statistics
           </div>
-          <div style={{ fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif', letterSpacing: 0.5 }}>
+          <div style={{ display: 'flex', fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif', letterSpacing: 0.5 }}>
             {`thehumanindex.org/top-10/${slug}`}
           </div>
         </div>

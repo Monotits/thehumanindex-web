@@ -148,11 +148,11 @@ export default async function IndicatorOGImage({
             >
               H
             </div>
-            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>The Human Index</div>
+            <div style={{ display: 'flex', fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>The Human Index</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 12, height: 12, borderRadius: 999, background: metaColor }} />
-            <div style={{ fontSize: 16, color: PALETTE.fgMuted, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif' }}>
+            <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 999, background: metaColor }} />
+            <div style={{ display: 'flex', fontSize: 16, color: PALETTE.fgMuted, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif' }}>
               {meta ? META_LABELS[meta] : 'Indicator'}
             </div>
           </div>
@@ -162,21 +162,22 @@ export default async function IndicatorOGImage({
         <div style={{ display: 'flex', flex: 1, marginTop: 32, gap: 56 }}>
           {/* Left: name + global stat */}
           <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-            <div style={{ fontSize: 12, color: PALETTE.fgSubtle, letterSpacing: 2, textTransform: 'uppercase', fontFamily: 'sans-serif', marginBottom: 12 }}>
+            <div style={{ display: 'flex', fontSize: 12, color: PALETTE.fgSubtle, letterSpacing: 2, textTransform: 'uppercase', fontFamily: 'sans-serif', marginBottom: 12 }}>
               By country
             </div>
-            <div style={{ fontSize: 60, fontWeight: 600, lineHeight: 1.05, letterSpacing: -1, marginBottom: 32 }}>
+            <div style={{ display: 'flex', fontSize: 60, fontWeight: 600, lineHeight: 1.05, letterSpacing: -1, marginBottom: 32 }}>
               {name}
             </div>
 
             {globalAvg !== null && (
               <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
-                <div style={{ fontSize: 14, color: PALETTE.fgSubtle, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif', marginBottom: 6 }}>
+                <div style={{ display: 'flex', fontSize: 14, color: PALETTE.fgSubtle, letterSpacing: 1.5, textTransform: 'uppercase', fontFamily: 'sans-serif', marginBottom: 6 }}>
                   Tracked-country average
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
                   <div
                     style={{
+                      display: 'flex',
                       fontSize: 96,
                       fontWeight: 600,
                       lineHeight: 0.9,
@@ -188,7 +189,7 @@ export default async function IndicatorOGImage({
                     {globalAvg.toFixed(1)}
                   </div>
                   {unit && (
-                    <div style={{ fontSize: 22, color: PALETTE.fgMuted, fontFamily: 'sans-serif' }}>
+                    <div style={{ display: 'flex', fontSize: 22, color: PALETTE.fgMuted, fontFamily: 'sans-serif' }}>
                       {unit}
                     </div>
                   )}
@@ -199,7 +200,7 @@ export default async function IndicatorOGImage({
 
           {/* Right: top 5 ranking */}
           <div style={{ display: 'flex', flexDirection: 'column', width: 460, paddingTop: 32 }}>
-            <div style={{ fontSize: 12, color: PALETTE.fgSubtle, letterSpacing: 2, textTransform: 'uppercase', fontFamily: 'sans-serif', marginBottom: 16 }}>
+            <div style={{ display: 'flex', fontSize: 12, color: PALETTE.fgSubtle, letterSpacing: 2, textTransform: 'uppercase', fontFamily: 'sans-serif', marginBottom: 16 }}>
               Most affected
             </div>
             {top.map((t, i) => (
@@ -213,15 +214,16 @@ export default async function IndicatorOGImage({
                   borderBottom: `1px solid ${PALETTE.border}`,
                 }}
               >
-                <div style={{ fontSize: 18, color: PALETTE.fgSubtle, fontFamily: 'monospace', width: 26, fontWeight: 600 }}>
+                <div style={{ display: 'flex', fontSize: 18, color: PALETTE.fgSubtle, fontFamily: 'monospace', width: 26, fontWeight: 600 }}>
                   {i + 1}
                 </div>
-                <div style={{ fontSize: 32 }}>{t.flag_emoji ?? '🏳️'}</div>
-                <div style={{ flex: 1, fontSize: 22, fontWeight: 500 }}>
+                <div style={{ display: 'flex', fontSize: 32 }}>{t.flag_emoji ?? '🏳️'}</div>
+                <div style={{ display: 'flex', flex: 1, fontSize: 22, fontWeight: 500 }}>
                   {t.country_name}
                 </div>
                 <div
                   style={{
+                    display: 'flex',
                     fontSize: 28,
                     fontFamily: 'monospace',
                     fontWeight: 600,
@@ -237,10 +239,10 @@ export default async function IndicatorOGImage({
 
         {/* Bottom: URL */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 16, borderTop: `1px solid ${PALETTE.border}` }}>
-          <div style={{ fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif' }}>
+          <div style={{ display: 'flex', fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif' }}>
             Live data · updated daily
           </div>
-          <div style={{ fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif', letterSpacing: 0.5 }}>
+          <div style={{ display: 'flex', fontSize: 14, color: PALETTE.fgSubtle, fontFamily: 'sans-serif', letterSpacing: 0.5 }}>
             {`thehumanindex.org/indicator/${id}`}
           </div>
         </div>
