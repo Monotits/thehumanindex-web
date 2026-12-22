@@ -13,6 +13,11 @@ import { PageViewBeacon } from '@/components/PageViewBeacon';
 import { BreadcrumbJsonLd } from '@/components/JsonLd';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
+import { CiteBox } from '@/components/cite/CiteBox';
+import { adapterMeta } from '@/lib/indicators/adapterRegistry';
+import { INDICATOR_TO_WB_CODE } from '@/lib/indicators/sources/worldBank';
+import { keyStats, nameList, spreadPhrase, statsSummary } from '@/lib/indicators/keyStats';
+import { rawPhrase } from '@/lib/compare/derive';
 import { bandFor, freshnessFor, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
@@ -36,6 +41,9 @@ interface CountryValueRow {
   raw_value: number | null;
   normalized_value: number | null;
   reference_date: string;
+  /** Adapter whose measurement fed the score; attribution falls back to the catalog source. */
+  primary_adapter: string | null;
+  snapshot_date: string | null;
 }
 
 interface IndicatorSnapshotRow {
@@ -129,13 +137,16 @@ async function loadIndicator(id: string) {
   // 2. Latest value per country
   const valuesRes = await sb
     .from('v_country_latest_indicators')
-    .select('country_code, raw_value, normalized_value, reference_date')
+    // '*' like the country page: primary_adapter / snapshot_date arrive with migration 028+.
+    .select('*')
     .eq('indicator_id', id);
   const rawValues = (valuesRes.data ?? []) as Array<{
     country_code: string;
     raw_value: number | null;
     normalized_value: number | null;
     reference_date: string;
+    primary_adapter?: string | null;
+    snapshot_date?: string | null;
   }>;
 
   // 3. Country names + flags
@@ -160,10 +171,16 @@ async function loadIndicator(id: string) {
         raw_value: r.raw_value,
         normalized_value: r.normalized_value,
         reference_date: r.reference_date,
+        primary_adapter: r.primary_adapter ?? null,
+        snapshot_date: r.snapshot_date ?? null,
       };
     })
     .filter((r) => r.normalized_value !== null)
-    .sort((a, b) => (b.normalized_value ?? 0) - (a.normalized_value ?? 0));
+    // Stress scores are capped at 0 and 100, so ties are common at both ends:
+    // the raw value decides, in the direction that means more stress.
+    .sort((a, b) =>
+      (b.normalized_value ?? 0) - (a.normalized_value ?? 0) ||
+      (Number(b.raw_value ?? 0) - Number(a.raw_value ?? 0)) * (indicator.normalize_invert ? -1 : 1));
 
   // 4. Trend: average normalized value across all tracked countries over time.
   //    Pull last 365 days of snapshots for this indicator, bucket by day,
@@ -297,6 +314,18 @@ export default async function IndicatorPage({
   const years = withRaw.map(v => v.reference_date.slice(0, 4)).sort();
   const yearSpan = years.length ? (years[0] === years[years.length - 1] ? years[0] : `${years[0]}–${years[years.length - 1]}`) : '';
   const src = indicator.source_org ?? 'the source shown below';
+  const stats = keyStats(withRaw.map(v => ({ ...v, raw_value: Number(v.raw_value) })));
+  // Sources actually behind the rows (Eurostat can override World Bank for some countries), most used first.
+  const sourceCounts = new Map<string, number>();
+  for (const v of withRaw) {
+    const n = adapterMeta(v.primary_adapter)?.displayName ?? src;
+    sourceCounts.set(n, (sourceCounts.get(n) ?? 0) + 1);
+  }
+  const rowSources = [...sourceCounts].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  const rowSourceText = rowSources.length ? new Intl.ListFormat('en').format(rowSources) : src;
+  const summary = stats ? statsSummary(indicator.name, indicator.unit, rowSourceText, stats) : null;
+  const asOf = values.map(v => v.snapshot_date).filter((d): d is string => !!d).sort().pop() ?? null;
+  const isWorldBank = Boolean(INDICATOR_TO_WB_CODE[indicator.id]);
   if (withRaw.length >= 2) {
     const worst = withRaw[0], best = withRaw[withRaw.length - 1];
     facts.push({
@@ -371,6 +400,10 @@ export default async function IndicatorPage({
             </p>
           )}
 
+          {summary && (
+            <p className="mt-4 text-base sm:text-lg text-pretty max-w-2xl leading-relaxed">{summary}</p>
+          )}
+
           {/* Stats row */}
           <div className="mt-10 flex flex-wrap items-baseline gap-x-10 gap-y-6">
             {meanStress !== null && (
@@ -413,6 +446,30 @@ export default async function IndicatorPage({
         </div>
       </header>
 
+      {/* ── KEY STATS ── */}
+      {stats && (
+        <section id="key-stats" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-b border-border scroll-mt-24">
+          <h2 className="sr-only">Key statistics</h2>
+          <dl className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            {[
+              { label: 'Highest', value: rawPhrase(stats.max.value, indicator.unit), note: nameList(stats.max.countries) },
+              { label: 'Lowest', value: rawPhrase(stats.min.value, indicator.unit), note: nameList(stats.min.countries) },
+              { label: 'Median', value: rawPhrase(stats.median.value, indicator.unit), note: stats.median.countries.length === 2 ? `between ${stats.median.countries.join(' and ')}` : stats.median.countries[0] },
+              { label: 'Spread', value: spreadPhrase(stats.spread, indicator.unit), note: 'highest minus lowest' },
+              { label: 'Newest data year', value: stats.newestYear, note: stats.oldestYear === stats.newestYear ? 'all countries' : `oldest shown: ${stats.oldestYear}` },
+            ].map(s => (
+              <div key={s.label} className="rounded-lg border border-border bg-background p-4">
+                <dt className="text-xs uppercase tracking-wider text-foreground-subtle">{s.label}</dt>
+                <dd className="mt-2">
+                  <span className="block font-mono tabular-nums text-xl font-semibold">{s.value}</span>
+                  <span className="mt-1 block text-xs text-foreground-muted">{s.note}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       <KeyFacts facts={facts} />
       <JsonLd
         data={{
@@ -427,7 +484,26 @@ export default async function IndicatorPage({
           ...(indicator.source_url ? { isBasedOn: indicator.source_url } : {}),
           ...(yearSpan ? { temporalCoverage: years[0] === years[years.length - 1] ? years[0] : `${years[0]}/${years[years.length - 1]}` } : {}),
           spatialCoverage: { '@type': 'Place', name: `${withRaw.length} countries` },
-          variableMeasured: { '@type': 'PropertyValue', name: indicator.name, ...(indicator.unit ? { unitText: indicator.unit } : {}) },
+          ...(asOf ? { dateModified: asOf } : {}),
+          variableMeasured: [
+            {
+              '@type': 'PropertyValue',
+              name: indicator.name,
+              ...(indicator.unit ? { unitText: indicator.unit } : {}),
+              ...(stats ? { minValue: stats.min.value, maxValue: stats.max.value } : {}),
+            },
+            {
+              '@type': 'StatisticalVariable',
+              name: indicator.name,
+              ...(indicator.description ? { description: indicator.description } : {}),
+              statType: 'measuredValue',
+              measurementTechnique: `Latest value published by ${rowSourceText}`,
+            },
+          ],
+          // The World Bank series is openly licensed, so its CSV can be offered as a download.
+          ...(isWorldBank ? {
+            distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://thehumanindex.org/api/export?dataset=worldbank', license: 'https://creativecommons.org/licenses/by/4.0/' }],
+          } : {}),
         }}
       />
 
@@ -472,8 +548,9 @@ export default async function IndicatorPage({
           affected. Click any country to see its full composite breakdown.
         </p>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm border-collapse">
+            <caption className="sr-only">{indicator.name} by country: raw value, stress score, reference date and source</caption>
             <thead>
               <tr className="border-b border-border-strong text-xs uppercase tracking-wider text-foreground-muted">
                 <th className="text-left py-3 pl-2 pr-3 font-medium w-12">#</th>
@@ -481,11 +558,16 @@ export default async function IndicatorPage({
                 <th className="text-right py-3 pr-3 font-medium">Raw value</th>
                 <th className="text-right py-3 pr-3 font-medium">Stress score</th>
                 <th className="text-right py-3 pr-3 font-medium">As of</th>
+                <th className="text-left py-3 pl-3 pr-3 font-medium">Source</th>
               </tr>
             </thead>
             <tbody>
               {values.map((v, i) => {
                 const b = bandFor(v.normalized_value);
+                const adapter = adapterMeta(v.primary_adapter);
+                const source = adapter?.displayName ?? indicator.source_org;
+                const sourceUrl = adapter?.displayName ? adapter.url : indicator.source_url;
+                const unscored = freshnessFor(v.reference_date) === 'very_stale';
                 return (
                   <tr
                     key={v.country_code}
@@ -515,15 +597,52 @@ export default async function IndicatorPage({
                       >
                         {v.normalized_value !== null ? v.normalized_value.toFixed(1) : '—'}
                       </span>
+                      {unscored && <span className="text-foreground-subtle">†</span>}
                     </td>
                     <td className="py-3 pr-3 text-right text-xs text-foreground-muted tabular-nums">
                       {v.reference_date}
+                    </td>
+                    <td className="py-3 pl-3 pr-3 text-xs text-foreground-muted">
+                      {source && sourceUrl
+                        ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground">{source}</a>
+                        : source ?? '—'}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+        {values.some(v => freshnessFor(v.reference_date) === 'very_stale') && (
+          <p className="mt-3 text-xs text-foreground-subtle">† More than 5 years old: shown for reference, not part of the composite score.</p>
+        )}
+      </section>
+
+      {/* ── CITE + DOWNLOAD ── */}
+      <section id="cite" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">
+        <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-6">Cite this statistic</h2>
+        <div className="grid lg:grid-cols-2 gap-8 [&>*]:min-w-0">
+          <CiteBox
+            title={`${indicator.name} by country`}
+            url={`https://thehumanindex.org/indicator/${indicator.id}`}
+            accessed={asOf ?? undefined}
+          />
+          <div className="rounded-lg border border-border bg-background-alt/30 p-5">
+            <h3 className="text-sm font-medium uppercase tracking-wider text-foreground-muted mb-3">Download</h3>
+            <ul className="space-y-2 text-sm">
+              {isWorldBank && (
+                <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href="/api/export?dataset=worldbank">World Bank annual series since 2000 (CSV)</a> <span className="text-foreground-subtle">· filter indicator_id = {indicator.id} · CC BY 4.0</span></li>
+              )}
+              <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href="/api/export?dataset=scores">Composite and domain scores (CSV)</a> <span className="text-foreground-subtle">· all countries · CC BY-NC 4.0</span></li>
+              <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href="/api/data">Composite and domain scores (JSON)</a> <span className="text-foreground-subtle">· all countries · CC BY-NC 4.0</span></li>
+            </ul>
+            <p className="mt-4 text-xs text-foreground-subtle text-pretty">
+              {isWorldBank
+                ? 'The table above can hold a newer figure than the World Bank file when another source publishes first; each row names its source.'
+                : `The raw values belong to their publisher (${src}); they are shown here with a link but not offered as a bulk file.`}{' '}
+              When quoting a raw value, credit the original source as well.
+            </p>
+          </div>
         </div>
       </section>
 
