@@ -4,7 +4,7 @@
  * (compiles the few TS modules it needs into a temp dir with the repo's tsc)
  */
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, rmSync } = require('node:fs');
+const { mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -17,22 +17,31 @@ const files = [
   'src/lib/indicators/composeMetaIndex.ts',
   'src/lib/indicators/adapterRegistry.ts',
   'src/lib/research/publishable.ts',
+  'src/lib/siteFacts.ts',
+  'src/lib/pulse/weeks.ts',
+  'src/lib/ui/sourceHealth.ts',
+  'src/lib/indicators/sources/eurostat.ts',
+  'src/lib/indicators/sources/worldBank.ts',
+  'src/lib/indicators/sources/imfWeo.ts',
+  'src/lib/indicators/sources/era5Temperature.ts',
+  'src/lib/indicators/sources/oecdHousing.ts',
+  'src/lib/indicators/sources/referenceSeed.ts',
 ];
 try {
   try {
     execFileSync(
       path.join(root, 'node_modules/.bin/tsc'),
-      [...files, '--outDir', out, '--rootDir', 'src', '--module', 'commonjs', '--target', 'es2020',
+      [...files, '--outDir', out, '--rootDir', '.', '--resolveJsonModule', '--module', 'commonjs', '--target', 'es2020',
         '--skipLibCheck', '--esModuleInterop', '--noEmitOnError', 'false'],
       { cwd: root, stdio: 'pipe' },
     );
   } catch { /* type noise from path aliases is irrelevant; JS is still emitted */ }
 
-  const { renderMarkdown } = require(path.join(out, 'lib/ui/markdown.js'));
-  const { freshnessFor } = require(path.join(out, 'lib/ui/tokens.js'));
-  const { composeCountryScores, freshnessWeightFactor } = require(path.join(out, 'lib/indicators/composeMetaIndex.js'));
-  const { adapterPriority } = require(path.join(out, 'lib/indicators/adapterRegistry.js'));
-  const { isPublishable, effectiveStatus } = require(path.join(out, 'lib/research/publishable.js'));
+  const { renderMarkdown } = require(path.join(out, 'src/lib/ui/markdown.js'));
+  const { freshnessFor } = require(path.join(out, 'src/lib/ui/tokens.js'));
+  const { composeCountryScores, freshnessWeightFactor } = require(path.join(out, 'src/lib/indicators/composeMetaIndex.js'));
+  const { adapterPriority } = require(path.join(out, 'src/lib/indicators/adapterRegistry.js'));
+  const { isPublishable, effectiveStatus } = require(path.join(out, 'src/lib/research/publishable.js'));
 
   const yearsAgo = (y) => new Date(Date.now() - y * 365.25 * 864e5).toISOString();
 
@@ -88,6 +97,90 @@ try {
   assert.equal(isPublishable({ title: 'x', excerpt: 'y', related_indicators: ['ai_job_anxiety'] }), false);
   assert.equal(effectiveStatus({ status: 'retracted', title: 'x' }), 'retracted');
   assert.equal(isPublishable({ status: 'under_review', title: 'x', excerpt: 'y' }), false);
+
+  // 6. One source of truth for indicator / country counts
+  const facts = require(path.join(out, 'src/lib/siteFacts.js'));
+  const { ACTIVE_ADAPTER_IDS } = require(path.join(out, 'src/lib/indicators/adapterRegistry.js'));
+  const provided = new Set();
+  for (const id of ACTIVE_ADAPTER_IDS) {
+    // Convention: adapter id 'x' lives in sources/x.ts (era5Cckp is the exception).
+    const mod = require(path.join(out, `src/lib/indicators/sources/${id === 'era5Cckp' ? 'era5Temperature' : id}.js`));
+    const adapter = Object.values(mod).find(v => v && v.id === id && v.providedIndicators);
+    assert.ok(adapter, `adapter ${id} not found`);
+    adapter.providedIndicators.forEach(i => provided.add(i));
+  }
+  assert.deepEqual([...facts.ACTIVE_INDICATOR_IDS].sort(), [...provided].sort(),
+    'siteFacts.ACTIVE_INDICATOR_IDS disagrees with the indicators served by the active adapters');
+
+  // An indicator whose latest migration says active = false must not be listed.
+  const migDir = path.join(root, 'supabase/migrations');
+  const active = new Map();
+  for (const f of readdirSync(migDir).sort()) {
+    const sql = readFileSync(path.join(migDir, f), 'utf8').replace(/--.*$/gm, '');
+    for (const [, on, where] of sql.matchAll(/UPDATE\s+indicators\s+SET\s+active\s*=\s*(true|false)\s+WHERE\s+id\s*(?:=|IN)([^;]*);/gi)) {
+      for (const [, id] of where.matchAll(/'([a-z0-9_]+)'/g)) active.set(id, on.toLowerCase() === 'true');
+    }
+  }
+  assert.ok(active.has('digital_addiction'), 'migration scan found nothing; the pattern needs updating');
+  for (const [id, on] of active) {
+    assert.equal(facts.ACTIVE_INDICATOR_IDS.includes(id), on, `siteFacts disagrees with migrations on ${id}`);
+  }
+
+  // Hardcoded counts. Subset counts ("16 indicators" from the World Bank) stay
+  // legal, so only counts of 20 or more are compared.
+  // The changelog is history and is not checked.
+  const texts = readdirSync(path.join(root, 'src'), { recursive: true })
+    .map(f => path.join('src', String(f)))
+    .filter(f => /\.(tsx?|json)$/.test(f) && !f.endsWith(path.join('changelog', 'entries.ts')));
+  texts.push('public/llms.txt', 'releases/README.template.md');
+  const bad = [];
+  for (const f of texts) {
+    // Join wrapped lines ("across 29\n> indicators") before matching.
+    const text = readFileSync(path.join(root, f), 'utf8').replace(/\n[ \t]*(?:>|\*|\/\/)?[ \t]*/g, ' ');
+    for (const m of text.matchAll(/\b(\d+)[ -](?:[a-z]+ )?(?:indicators?|indikatör)\b|\b(?:Indicators|İndikatörler) \((\d+)\)/gi)) {
+      const n = Number(m[1] ?? m[2]);
+      if (n >= 20 && n < 100 && n !== facts.INDICATOR_COUNT) bad.push(`${f}: "${m[0]}"`);
+    }
+    for (const m of text.matchAll(/\b(?:across|all) (\d+) (?:tracked )?countries\b|\bCountries \((\d+)\)|\b(\d+) countries · /gi)) {
+      if (Number(m[1] ?? m[2] ?? m[3]) !== facts.COUNTRY_COUNT) bad.push(`${f}: "${m[0]}"`);
+    }
+  }
+  assert.deepEqual(bad, [], `counts that disagree with siteFacts (${facts.INDICATOR_COUNT} indicators, ${facts.COUNTRY_COUNT} countries)`);
+
+  // 7. Pulse archive: one entry per country and covered week
+  const { coveredWeek, pulseDateLabel, dedupePulses } = require(path.join(out, 'src/lib/pulse/weeks.js'));
+  const pulse = (slug, country_code, published_at) => ({ slug, country_code, published_at });
+  const DEC1 = '2026-12-01T09:00:00Z';
+  assert.equal(coveredWeek(pulse('weekly-pulse-us-2026-w47', 'US', DEC1)), '2026-11-16');
+  assert.equal(coveredWeek(pulse('weekly-pulse-jp-2026-11-20', 'JP', DEC1)), '2026-11-16');
+  assert.equal(coveredWeek(pulse('italy-it-heat-energy-debt-pulse', 'IT', DEC1)), null);
+  // A slug week later than the publish date is a generator slip, not a covered week.
+  assert.equal(coveredWeek(pulse('x-us-2026-w52', 'US', DEC1)), '2026-11-30');
+  assert.equal(coveredWeek(pulse('x-us-2027-w01', 'US', '2027-01-05T00:00:00Z')), '2027-01-04');
+  assert.equal(pulseDateLabel(pulse('weekly-pulse-us-2026-w47', 'US', DEC1)), 'Week of Nov 16, 2026');
+  assert.equal(pulseDateLabel(pulse('italy-it-heat-energy-debt-pulse', 'IT', DEC1)), 'Dec 1, 2026');
+  assert.deepEqual(
+    dedupePulses([
+      pulse('weekly-pulse-us-2026-w47', 'US', DEC1),
+      pulse('weekly-pulse-tr-2026-w38', 'TR', '2026-09-16T08:00:00Z'),
+      pulse('weekly-pulse-tr-2026-09-16', 'TR', '2026-09-16T09:00:00Z'),
+      pulse('weekly-pulse-us-2026-w49', 'US', DEC1),
+      pulse('italy-it-heat-energy-debt-pulse', 'IT', DEC1),
+      pulse('italy-it-climate-debt-pulse-2026-w49', 'IT', DEC1),
+    ]).map(p => p.slug),
+    ['italy-it-heat-energy-debt-pulse', 'weekly-pulse-us-2026-w49', 'italy-it-climate-debt-pulse-2026-w49',
+      'weekly-pulse-us-2026-w47', 'weekly-pulse-tr-2026-09-16'],
+  );
+
+  // 8. Source health: adapters the pipeline stopped calling are not "active"
+  const { splitSources } = require(path.join(out, 'src/lib/ui/sourceHealth.js'));
+  const h = (source, status, last_attempt_at) => ({ source, status, last_attempt_at });
+  const split = splitSources([
+    h('v2:worldBank', 'ok', '2026-12-22T06:30:00Z'), h('live:gdacs', 'failed', '2026-12-22T08:00:00Z'),
+    h('v2:imf', 'failed', '2026-07-20T06:30:00Z'), h('ACLED', 'degraded', '2026-11-10T06:00:00Z'),
+  ]);
+  assert.deepEqual(split.active.map(r => r.source), ['v2:worldBank', 'live:gdacs']);
+  assert.deepEqual(split.retired.map(r => r.source), ['ACLED', 'v2:imf']);
 
   console.log('✓ regression checks passed');
 } finally {
