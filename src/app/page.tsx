@@ -18,6 +18,7 @@ import { ShareCardButton } from '@/components/share-card/ShareCardButton';
 import { computeReleases, loadLatestPeriods } from '@/lib/calendar/releases';
 import { loadLatestLive, newestReference, liveTone, LIVE_TONE_LABEL, LIVE_TONE_TEXT_CLASS, type LiveCountry } from '@/lib/live/present';
 import { displayCompany } from '@/lib/ui/company';
+import { bySizeThenDate, hasSize, layoffTotals, LAYOFF_WINDOW_DAYS, mergeReports, totalsSentence, windowStart } from '@/lib/layoffs';
 import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export const metadata: Metadata = {
@@ -75,7 +76,6 @@ async function loadHomeData(locale: string) {
       mapData: [] as WorldMapCountry[],
       featured: null as FeaturedPulse | null,
       layoffs: [] as LayoffPreview[],
-      layoffsTotal30d: 0,
       metaAvgs: [] as MetaAvg[],
       pulses: [] as PulsePreview[],
       globalAvg: null,
@@ -197,15 +197,15 @@ async function loadHomeData(locale: string) {
     : null;
   const pulses = allPulses.slice(1, 5) as PulsePreview[];
 
-  // 4. Recent layoff signals — 6 most recent corporate events for the
-  //    homepage 'Live labor signals' preview band.
+  // 4. Layoff signals of the last 30 days (corroborated reports only).
   const layoffsRes = await sb
     .from('corporate_layoffs_curated')
     .select('id, company, people_affected, is_ai_driven, country_code, announcement_date')
+    .neq('confidence_tier', 'rumored')
+    .gte('announcement_date', windowStart())
     .order('announcement_date', { ascending: false })
-    .limit(6);
-  const layoffs = (layoffsRes.data ?? []) as LayoffPreview[];
-  const layoffsTotal30d = layoffs.reduce((s, l) => s + (l.people_affected ?? 0), 0);
+    .limit(1000);
+  const layoffs = mergeReports((layoffsRes.data ?? []) as LayoffPreview[]).sort(bySizeThenDate);
 
   const liveMap = await livePromise;
   const liveRows = Array.from(liveMap.values()).map((l) => {
@@ -226,7 +226,7 @@ async function loadHomeData(locale: string) {
 
   return {
     countries, mapData, metaAvgs, pulses, featured, globalAvg, lastUpdate,
-    layoffs, layoffsTotal30d, liveRows, liveNewest, nextRelease, indicatorCount,
+    layoffs, liveRows, liveNewest, nextRelease, indicatorCount,
   };
 }
 
@@ -264,16 +264,9 @@ function readingMinutes(body: string | null | undefined): number {
   return Math.max(1, Math.round(body.trim().split(/\s+/).length / 220));
 }
 
-function formatLayoffCount(n: number | null): string {
-  if (n === null || n === undefined || n === 0) return '—';
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}k`;
-  return n.toLocaleString();
-}
-
 export default async function HomePage() {
   const locale = await getActiveLocale();
-  const { countries, mapData, metaAvgs, pulses, featured, globalAvg, lastUpdate, layoffs, layoffsTotal30d, liveRows, liveNewest, nextRelease, indicatorCount } = await loadHomeData(locale);
+  const { countries, mapData, metaAvgs, pulses, featured, globalAvg, lastUpdate, layoffs, liveRows, liveNewest, nextRelease, indicatorCount } = await loadHomeData(locale);
   const liveAvg = liveRows.length
     ? Math.round((liveRows.reduce((a, r) => a + (r.live_score_7d ?? r.live_score), 0) / liveRows.length) * 10) / 10
     : null;
@@ -298,6 +291,7 @@ export default async function HomePage() {
   bottom5 = bottom5.map(attachHistory);
 
   const globalBand = bandFor(globalAvg);
+  const layoffTotals30d = layoffTotals(layoffs);
 
   return (
     <div className="min-h-screen">
@@ -571,7 +565,18 @@ export default async function HomePage() {
       )}
 
       {/* ── LIVE LABOR SIGNALS (layoff preview) ── */}
-      {layoffs.length > 0 && (
+      {/* A list of rows without figures says nothing: below two figures, one summary line. */}
+      {layoffTotals30d.total > 0 && layoffTotals30d.withSize < 2 && (
+        <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-border">
+          <p className="text-sm text-foreground-muted">
+            <span className="font-medium text-foreground">Labor signals:</span> {totalsSentence(layoffTotals30d)}{' '}
+            <Link href="/layoffs" className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground">
+              See all layoff signals
+            </Link>
+          </p>
+        </section>
+      )}
+      {layoffTotals30d.withSize >= 2 && (
         <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-border">
           <div className="flex items-end justify-between mb-8 flex-wrap gap-4">
             <div className="max-w-2xl">
@@ -581,10 +586,10 @@ export default async function HomePage() {
                 <span>Live labor signals</span>
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">
-                Where the labor market is breaking, this week.
+                Layoff announcements, last {LAYOFF_WINDOW_DAYS} days
               </h2>
               <p className="text-foreground-muted">
-                Corporate layoff announcements from SEC EDGAR filings, WARN
+                {totalsSentence(layoffTotals30d)} From SEC EDGAR filings, WARN
                 notices and news reports. A standalone signal — layoffs do not
                 enter country scores.
               </p>
@@ -597,7 +602,7 @@ export default async function HomePage() {
             </Link>
           </div>
           <ul className="divide-y divide-border border-y border-border">
-            {layoffs.map((l) => (
+            {layoffs.slice(0, 6).map((l) => (
               <li
                 key={l.id}
                 className="py-3 flex items-center gap-3 sm:gap-4 flex-wrap sm:flex-nowrap"
@@ -626,10 +631,10 @@ export default async function HomePage() {
                 )}
                 <div className="text-right shrink-0">
                   <div className="font-mono tabular-nums text-base sm:text-lg font-semibold">
-                    {formatLayoffCount(l.people_affected)}
+                    {hasSize(l) ? l.people_affected!.toLocaleString('en-US') : '—'}
                   </div>
                   <div className="text-[10px] uppercase tracking-wider text-foreground-subtle">
-                    {l.people_affected ? 'affected' : 'not disclosed'}
+                    {hasSize(l) ? 'job cuts' : 'no figure'}
                   </div>
                 </div>
                 <time
@@ -641,12 +646,6 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
-          {layoffsTotal30d > 0 && (
-            <p className="mt-4 text-xs text-foreground-subtle">
-              <span className="font-mono font-medium text-foreground">{formatLayoffCount(layoffsTotal30d)}</span>{' '}
-              people affected across these signals.
-            </p>
-          )}
         </section>
       )}
 

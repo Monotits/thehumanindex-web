@@ -4,6 +4,7 @@ import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
 import { SourceAttribution } from '@/components/ui/SourceAttribution';
 import { cn } from '@/lib/ui/cn';
 import { displayCompany } from '@/lib/ui/company';
+import { bySizeThenDate, hasSize, layoffTotals, LAYOFF_WINDOW_DAYS, mergeReports, totalsSentence, windowStart } from '@/lib/layoffs';
 
 // ISR: content is English-only (getActiveLocale() is pinned), so nothing here
 // depends on the request. Cached pages answer crawlers in ~100ms instead of 1.5-2s.
@@ -31,24 +32,37 @@ interface CountryRow {
   flag_emoji: string | null;
 }
 
+const COLUMNS =
+  'id, company, people_affected, workforce_percent, industry, country_code, reasons, is_ai_driven, announcement_date, source_name, source_url, headline, confidence_tier';
+
 async function loadData() {
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const sbKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!sbUrl || !sbKey) {
-    return { layoffs: [] as LayoffRow[], countries: new Map<string, CountryRow>() };
+    return { layoffs: [] as LayoffRow[], recent: [] as LayoffRow[], countries: new Map<string, CountryRow>() };
   }
   const sb = createClient(sbUrl, sbKey);
 
-  const [layoffsRes, countriesRes] = await Promise.all([
+  const [layoffsRes, recentRes, countriesRes] = await Promise.all([
     sb
       .from('corporate_layoffs_curated')
-      .select(
-        'id, company, people_affected, workforce_percent, industry, country_code, reasons, is_ai_driven, announcement_date, source_name, source_url, headline, confidence_tier',
-      )
+      .select(COLUMNS)
       .order('announcement_date', { ascending: false })
       .limit(80),
+    // Totals need the whole window, whatever the timeline limit. Corroborated reports only.
+    sb
+      .from('corporate_layoffs_curated')
+      .select(COLUMNS)
+      .neq('confidence_tier', 'rumored')
+      .gte('announcement_date', windowStart())
+      .order('announcement_date', { ascending: false })
+      .limit(1000),
     sb.from('countries').select('code, name, flag_emoji').eq('active', true),
   ]);
+
+  // A failed query must not be cached as "0 announcements": throw, so ISR keeps the last good page.
+  const failed = layoffsRes.error ?? recentRes.error;
+  if (failed && process.env.NEXT_PHASE !== 'phase-production-build') throw new Error(`layoffs: ${failed.message}`);
 
   const layoffs = (layoffsRes.data ?? []) as LayoffRow[];
   const countries = new Map<string, CountryRow>(
@@ -58,7 +72,9 @@ async function loadData() {
     ]),
   );
 
-  return { layoffs, countries };
+  const recent = mergeReports((recentRes.data ?? []) as LayoffRow[]).sort(bySizeThenDate);
+
+  return { layoffs, recent, countries };
 }
 
 function formatAffected(n: number | null): string {
@@ -73,6 +89,7 @@ function formatLongDate(iso: string): string {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 
@@ -103,23 +120,17 @@ function weekLabel(iso: string): string {
 }
 
 export default async function LayoffsPage() {
-  const { layoffs, countries } = await loadData();
+  const { layoffs, recent, countries } = await loadData();
 
-  // Stats — 30 day window
-  const now = Date.now();
-  // Stats count corroborated events only (verified/reported), like the
-  // curated 30-day view; rumored rows are listed but not counted.
-  const last30 = layoffs.filter(
-    (l) => l.confidence_tier !== 'rumored' && now - new Date(l.announcement_date).getTime() < 30 * 24 * 60 * 60 * 1000,
-  );
-  const totalAffected30 = last30.reduce((s, l) => s + (l.people_affected ?? 0), 0);
-  const aiDriven30 = last30.filter((l) => l.is_ai_driven).length;
-  const aiPct = last30.length > 0 ? Math.round((aiDriven30 / last30.length) * 100) : 0;
+  // 30-day stats: corroborated announcements, reports of one event merged.
+  const totals = layoffTotals(recent);
+  const aiDriven30 = recent.filter((l) => l.is_ai_driven).length;
+  const aiPct = recent.length > 0 ? Math.round((aiDriven30 / recent.length) * 100) : 0;
 
   const industryTotals = new Map<string, number>();
-  for (const l of last30) {
+  for (const l of recent.filter(hasSize)) {
     const k = l.industry ?? 'Other';
-    industryTotals.set(k, (industryTotals.get(k) ?? 0) + (l.people_affected ?? 0));
+    industryTotals.set(k, (industryTotals.get(k) ?? 0) + l.people_affected!);
   }
   const topIndustries = Array.from(industryTotals.entries())
     .sort((a, b) => b[1] - a[1])
@@ -132,6 +143,7 @@ export default async function LayoffsPage() {
     if (!weekBuckets.has(k)) weekBuckets.set(k, []);
     weekBuckets.get(k)!.push(l);
   }
+  for (const items of weekBuckets.values()) items.sort(bySizeThenDate);
   const weekKeys = Array.from(weekBuckets.keys()).sort().reverse();
 
   return (
@@ -157,8 +169,9 @@ export default async function LayoffsPage() {
               not enter any country score.
             </p>
             <p className="mt-3 text-xs text-foreground-subtle">
-              Coverage skews heavily toward US regulatory filings, which rarely state
-              a headcount — hence the many “—” values. Per-country
+              Coverage skews heavily toward US regulatory filings. A “—” means our feed
+              has no headcount figure for that announcement; the filing itself may
+              state one. Per-country
               context is available on{' '}
               <Link href="/countries" className="underline underline-offset-2 hover:text-foreground">
                 each country page
@@ -172,27 +185,27 @@ export default async function LayoffsPage() {
       <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <KpiCard
-            label="Last 30 days"
-            value={formatAffected(totalAffected30)}
-            caption="people affected"
+            label={`Job cuts, ${LAYOFF_WINDOW_DAYS} days`}
+            value={totals.withSize > 0 ? totals.jobs.toLocaleString('en-US') : '—'}
+            caption={totals.withSize > 0 ? `across ${totals.withSize} announcement${totals.withSize === 1 ? '' : 's'} with a figure` : 'no headcount figures in the feed'}
           />
           <KpiCard
-            label="Events"
-            value={`${last30.length}`}
-            caption="layoff announcements"
+            label="Announcements"
+            value={`${totals.total}`}
+            caption={`${totals.withSize} with a headcount figure, ${totals.withoutSize} without`}
           />
           <KpiCard
             label="AI-driven"
             value={`${aiPct}%`}
-            caption="of recent events"
+            caption="of recent announcements"
           />
-          <KpiCard
-            label="Top industry"
-            value={topIndustries[0]?.[0] ?? '—'}
-            caption={
-              topIndustries[0] ? `${formatAffected(topIndustries[0][1])} affected` : 'no data'
-            }
-          />
+          {topIndustries[0] && (
+            <KpiCard
+              label="Top industry"
+              value={topIndustries[0][0]}
+              caption={`${formatAffected(topIndustries[0][1])} job cuts`}
+            />
+          )}
         </div>
 
         {topIndustries.length > 0 && (
@@ -217,14 +230,54 @@ export default async function LayoffsPage() {
         )}
       </section>
 
+      {/* ── 30-DAY TABLE ── */}
+      {recent.length > 0 && (
+        <section id="table" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">
+          <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">Last {LAYOFF_WINDOW_DAYS} days</h2>
+          <p className="text-foreground-muted max-w-2xl mb-6">
+            {totalsSentence(totals)} Reports about the same company within a week count as one announcement;
+            unconfirmed reports are left out.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm border-collapse">
+              <caption className="sr-only">Layoff announcements of the last {LAYOFF_WINDOW_DAYS} days, largest known size first</caption>
+              <thead>
+                <tr className="border-b border-border-strong text-xs uppercase tracking-wider text-foreground-muted">
+                  <th scope="col" className="text-left py-3 pr-4 font-medium">Company</th>
+                  <th scope="col" className="text-left py-3 pr-4 font-medium">Date</th>
+                  <th scope="col" className="text-right py-3 pr-4 font-medium">Job cuts</th>
+                  <th scope="col" className="text-left py-3 pr-4 font-medium">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recent.map((l) => (
+                  <tr key={l.id} className="border-b border-border">
+                    <th scope="row" className="text-left py-2.5 pr-4 font-medium">{displayCompany(l.company)}</th>
+                    <td className="py-2.5 pr-4 whitespace-nowrap tabular-nums text-foreground-muted">
+                      <time dateTime={l.announcement_date}>{formatLongDate(l.announcement_date)}</time>
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono tabular-nums">{hasSize(l) ? l.people_affected!.toLocaleString('en-US') : '—'}</td>
+                    <td className="py-2.5 pr-4 text-foreground-muted">
+                      <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 decoration-foreground-subtle/40 hover:text-foreground">
+                        {l.source_name}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* ── TIMELINE ── */}
       <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border">
         <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">
           Timeline
         </h2>
         <p className="text-foreground-muted max-w-2xl mb-10">
-          Grouped by week. Each row is one announcement — click the source to
-          read the underlying report.
+          Grouped by week. Each row is one report, including unconfirmed ones — click
+          the source to read it.
         </p>
 
         {weekKeys.length === 0 ? (
@@ -235,7 +288,7 @@ export default async function LayoffsPage() {
           <div className="space-y-12">
             {weekKeys.map((wk) => {
               const items = weekBuckets.get(wk)!;
-              const weekTotal = items.reduce((s, l) => s + (l.people_affected ?? 0), 0);
+              const weekTotal = mergeReports(items.filter((l) => l.confidence_tier !== 'rumored')).reduce((s, l) => s + (l.people_affected ?? 0), 0);
               return (
                 <div key={wk}>
                   <div className="flex items-baseline justify-between mb-4 flex-wrap gap-2">
@@ -243,11 +296,13 @@ export default async function LayoffsPage() {
                       {weekLabel(wk)}
                     </h3>
                     <span className="text-xs text-foreground-muted tabular-nums">
-                      {items.length} event{items.length !== 1 ? 's' : ''} ·{' '}
-                      <span className="font-mono font-medium text-foreground">
-                        {formatAffected(weekTotal)}
-                      </span>{' '}
-                      affected
+                      {items.length} report{items.length !== 1 ? 's' : ''}
+                      {weekTotal > 0 && (
+                        <>
+                          {' · '}
+                          <span className="font-mono font-medium text-foreground">{formatAffected(weekTotal)}</span> affected
+                        </>
+                      )}
                     </span>
                   </div>
                   <ul className="divide-y divide-border border-y border-border">
