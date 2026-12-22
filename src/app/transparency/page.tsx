@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import { cn } from '@/lib/ui/cn';
+import { splitSources } from '@/lib/ui/sourceHealth';
 import { freshnessFor, FRESHNESS_COLOR_VAR, FRESHNESS_LABELS } from '@/lib/ui/tokens';
 
 export const metadata: Metadata = {
@@ -125,16 +126,21 @@ export default async function TransparencyPage() {
   const { health, uptime, lastRunAt, snapshots, indicatorCount, countryCount } =
     await loadTransparencyData();
 
-  // Aggregate
-  const totalSources = health.length;
-  const ok = health.filter((h) => h.status === 'ok').length;
-  const degraded = health.filter((h) => h.status === 'degraded').length;
-  const failed = health.filter((h) => h.status === 'failed').length;
+  // Aggregate. The KPI, the notice and the table all read the same active set,
+  // so a source counted as degraded or failed is always named below.
+  const { active, retired } = splitSources(health);
+  const totalSources = active.length;
+  const ok = active.filter((h) => h.status === 'ok').length;
+  const degraded = active.filter((h) => h.status === 'degraded').length;
+  const failed = active.filter((h) => h.status === 'failed').length;
+  const notOk = active.filter((h) => h.status !== 'ok');
+  const uptimeBySource = new Map(uptime.map((u) => [u.source, u]));
+  const activeUptimes = active
+    .map((h) => uptimeBySource.get(h.source)?.uptime)
+    .filter((u): u is number => typeof u === 'number');
   const uptimeAvg =
-    uptime.length > 0
-      ? Math.round(
-          (uptime.reduce((s, u) => s + (u.uptime ?? 0), 0) / uptime.length) * 1000,
-        ) / 10
+    activeUptimes.length > 0
+      ? Math.round((activeUptimes.reduce((s, u) => s + u, 0) / activeUptimes.length) * 1000) / 10
       : null;
 
   // Freshness distribution across snapshots
@@ -148,7 +154,10 @@ export default async function TransparencyPage() {
   const expectedPairs = indicatorCount * countryCount;
   const missingPairs = Math.max(0, expectedPairs - totalSnapshots);
 
-  const sourceList = [...uptime].sort((a, b) => (b.uptime ?? 0) - (a.uptime ?? 0));
+  // Problems first, then by 30-day uptime.
+  const sourceList = active
+    .map((h) => ({ ...h, uptime: uptimeBySource.get(h.source)?.uptime ?? null, runs: uptimeBySource.get(h.source)?.total_runs ?? 0 }))
+    .sort((a, b) => Number(a.status === 'ok') - Number(b.status === 'ok') || (b.uptime ?? 0) - (a.uptime ?? 0));
 
   return (
     <div className="min-h-screen">
@@ -178,14 +187,14 @@ export default async function TransparencyPage() {
       <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <KpiCard
-            label="Active sources"
+            label="Active source adapters"
             value={`${totalSources}`}
             caption={`${ok} OK · ${degraded} degraded · ${failed} failed`}
           />
           <KpiCard
             label="30-day uptime"
             value={uptimeAvg !== null ? `${uptimeAvg.toFixed(1)}%` : '—'}
-            caption="avg across all sources"
+            caption="avg across active adapters"
           />
           <KpiCard
             label="Indicators tracked"
@@ -195,7 +204,7 @@ export default async function TransparencyPage() {
           <KpiCard
             label="Cron cadence"
             value="Daily"
-            caption="continuous refresh"
+            caption="every source checked once a day"
           />
         </div>
       </section>
@@ -235,9 +244,19 @@ export default async function TransparencyPage() {
               Source uptime
             </h2>
             <p className="text-foreground-muted max-w-2xl">
-              Each data adapter, sorted by 30-day uptime. Failures are surfaced,
-              not hidden.
+              Each active data adapter: any with a problem first, then by 30-day
+              uptime. One adapter can carry several publishers. Failures are
+              surfaced, not hidden.
             </p>
+            {notOk.length > 0 && (
+              <p className="mt-3 text-sm max-w-2xl">
+                <strong className="font-medium">Not OK right now:</strong>{' '}
+                {notOk
+                  .map((h) => `${h.source} (${h.status}, last success ${h.last_success_at ? formatRelative(h.last_success_at) : 'never'})`)
+                  .join('; ')}
+                .
+              </p>
+            )}
           </div>
           <Link
             href="/data-sources"
@@ -263,7 +282,6 @@ export default async function TransparencyPage() {
               </thead>
               <tbody>
                 {sourceList.map((u) => {
-                  const h = health.find((x) => x.source === u.source);
                   return (
                     <tr
                       key={u.source}
@@ -276,13 +294,13 @@ export default async function TransparencyPage() {
                           : '—'}
                       </td>
                       <td className="py-3 pr-3 text-right font-mono tabular-nums text-foreground-muted">
-                        {u.total_runs}
+                        {u.runs}
                       </td>
                       <td className="py-3 pr-3 text-right">
-                        <StatusPill status={h?.status ?? 'unknown'} />
+                        <StatusPill status={u.status} />
                       </td>
                       <td className="py-3 pr-3 text-right text-foreground-muted tabular-nums">
-                        {formatRelative(h?.last_success_at ?? null)}
+                        {u.last_success_at ? formatRelative(u.last_success_at) : 'never'}
                       </td>
                     </tr>
                   );
@@ -290,6 +308,27 @@ export default async function TransparencyPage() {
               </tbody>
             </table>
           </div>
+        )}
+
+        {retired.length > 0 && (
+          <details className="mt-6 text-sm">
+            <summary className="cursor-pointer text-foreground-muted hover:text-foreground">
+              {retired.length} retired {retired.length === 1 ? 'adapter' : 'adapters'}, no longer polled and not counted above
+            </summary>
+            <ul className="mt-3 divide-y divide-border border-y border-border">
+              {retired.map((h) => (
+                <li key={h.source} className="py-2 flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-medium">{h.source}</span>
+                  <span className="flex items-center gap-3 text-foreground-muted">
+                    last status <StatusPill status={h.status} />
+                    <span className="tabular-nums">
+                      last success {h.last_success_at ? formatRelative(h.last_success_at) : 'never'}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </section>
 

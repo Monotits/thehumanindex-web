@@ -4,6 +4,7 @@ import { ReleaseCalendar } from '@/components/calendar/ReleaseCalendar';
 import { computeReleases, loadLatestPeriods } from '@/lib/calendar/releases';
 import { seedEditionRows } from '@/lib/seeds/editions';
 import { cn } from '@/lib/ui/cn';
+import { splitSources } from '@/lib/ui/sourceHealth';
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
 
@@ -55,12 +56,13 @@ export interface DivergenceRow {
 
 async function loadSummaries(): Promise<{
   summaries: DataSourceSummary[];
+  retired: HealthRow[];
   lastRunAt: string | null;
   divergences: DivergenceRow[];
 }> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon) return { summaries: [], lastRunAt: null, divergences: [] };
+  if (!url || !anon) return { summaries: [], retired: [], lastRunAt: null, divergences: [] };
 
   const sb = createClient(url, anon);
 
@@ -80,7 +82,8 @@ async function loadSummaries(): Promise<{
 
   const uptimeMap = new Map(uptime.map((u) => [u.source, u]));
 
-  const summaries: DataSourceSummary[] = latest.map((row) => {
+  const { active, retired } = splitSources(latest);
+  const summaries: DataSourceSummary[] = active.map((row) => {
     const u = uptimeMap.get(row.source);
     return {
       source: row.source,
@@ -110,7 +113,7 @@ async function loadSummaries(): Promise<{
     ? (compositeMeta!.divergences as DivergenceRow[])
     : [];
 
-  return { summaries, lastRunAt, divergences };
+  return { summaries, retired, lastRunAt, divergences };
 }
 
 // ── Page ───────────────────────────────────────────────────────────
@@ -131,7 +134,7 @@ function relativeTime(iso: string | null): string {
 }
 
 export default async function DataSourcesPage() {
-  const { summaries, lastRunAt, divergences } = await loadSummaries();
+  const { summaries, retired, lastRunAt, divergences } = await loadSummaries();
   const calUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const calKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const periods = calUrl && calKey ? await loadLatestPeriods(createClient(calUrl, calKey)) : { bySignal: {}, oecd: null };
@@ -319,6 +322,15 @@ export default async function DataSourcesPage() {
             </table>
           </div>
         )}
+        {retired.length > 0 && (
+          <p className="mt-4 text-sm text-foreground-muted max-w-3xl">
+            Retired adapters, no longer polled and not counted above:{' '}
+            {retired
+              .map((r) => `${r.source} (last success ${relativeTime(r.last_success_at)})`)
+              .join(', ')}
+            .
+          </p>
+        )}
       </section>
 
       {/* ── DIVERGENCES ── */}
@@ -413,10 +425,10 @@ export default async function DataSourcesPage() {
                 Methodology
               </Link>
               <Link
-                href="/api/transparency"
+                href="/api/transparency/us"
                 className="text-foreground-muted hover:text-foreground underline underline-offset-2 decoration-foreground-subtle/40"
               >
-                JSON API
+                JSON API (US example)
               </Link>
             </div>
           </div>
