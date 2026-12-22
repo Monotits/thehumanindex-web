@@ -10,17 +10,19 @@ interface Props {
   url: string;
   /** Accessed date (ISO); defaults to today. */
   accessed?: string;
+  /** false for data that is not part of the archived Zenodo release (no DOI in the citation). */
+  archived?: boolean;
 }
 
 /** "Cite this" — APA 7 + BibTeX with copy buttons. */
-export function CiteBox({ title, url, accessed }: Props) {
+export function CiteBox({ title, url, accessed, archived = true }: Props) {
   const d = accessed ? new Date(accessed) : new Date();
   const year = d.getUTCFullYear();
   const long = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const iso = d.toISOString().slice(0, 10);
   const key = `thi${year}${title.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20)}`;
-  const apa = `The Human Index. (${year}). ${title} [Data set]. Retrieved ${long}, from ${url}. Archived release: ${doiUrl(DATASET_CONCEPT_DOI)}`;
-  const bib = `@misc{${key},\n  author       = {{The Human Index}},\n  title        = {${title}},\n  year         = {${year}},\n  howpublished = {\\url{${url}}},\n  doi          = {${DATASET_CONCEPT_DOI}},\n  note         = {Data set. Accessed ${iso}. CC BY-NC 4.0}\n}`;
+  const apa = `The Human Index. (${year}). ${title} [Data set]. Retrieved ${long}, from ${url}${archived ? `. Archived release: ${doiUrl(DATASET_CONCEPT_DOI)}` : ''}`;
+  const bib = `@misc{${key},\n  author       = {{The Human Index}},\n  title        = {${title}},\n  year         = {${year}},\n  howpublished = {\\url{${url}}},\n${archived ? `  doi          = {${DATASET_CONCEPT_DOI}},\n` : ''}  note         = {Data set. Accessed ${iso}. CC BY-NC 4.0}\n}`;
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (label: string, text: string) => {
     try {

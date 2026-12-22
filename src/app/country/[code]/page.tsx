@@ -18,6 +18,9 @@ import { seedShare } from '@/lib/seeds/editions';
 import { CompareLinks } from '@/components/compare/CompareLinks';
 import { loadHistorical, biggestJump } from '@/lib/history/present';
 import { eventsFor } from '@/lib/history/events';
+import { isFullIndexCountry } from '@/lib/history/universe';
+import { StructuralCountryPage, structuralMetadata } from '@/components/structural/StructuralCountryPage';
+import { StructuralRankNote } from '@/components/structural/StructuralRankNote';
 import { adapterMeta } from '@/lib/indicators/adapterRegistry';
 import { StressBand } from '@/components/ui/StressBand';
 import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
@@ -242,6 +245,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { code } = await params;
   const upper = code.toUpperCase();
+  if (!isFullIndexCountry(upper)) return structuralMetadata(upper);
 
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const sbKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -339,6 +343,8 @@ export default async function CountryDetailPage({
   params: Promise<{ code: string }>;
 }) {
   const { code } = await params;
+  // Countries without the full composite get the structural-index variant (or 404).
+  if (!isFullIndexCountry(code)) return <StructuralCountryPage code={code} />;
   const locale = await getActiveLocale();
   const histClient = await anonClient();
   const [data, live, history] = await Promise.all([
@@ -599,6 +605,7 @@ export default async function CountryDetailPage({
             </p>
           </div>
           <AnnualHistoryChart data={historyPoints} highlight={jump} annotations={eventsFor(country.code)} />
+          <StructuralRankNote code={country.code} name={country.name} />
           <p className="mt-3 text-xs text-foreground-subtle">
             Source: World Bank Open Data (CC BY 4.0) ·{' '}
             <Link href="/methodology#historical-series" className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground">how it is built</Link>

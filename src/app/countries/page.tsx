@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { CountriesExplorer, type ExplorerRow } from './CountriesExplorer';
 import { type MetaIndex } from '@/lib/ui/tokens';
+import { StructuralSection } from '@/components/structural/StructuralSection';
 import { loadCompositeHistory, pointsToDenseSeries } from '@/lib/ui/history';
 import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
@@ -134,6 +135,9 @@ export default async function CountriesPage() {
           </Suspense>
         )}
       </section>
+
+      {/* ── STRUCTURAL INDEX ONLY ── */}
+      <StructuralSection />
     </div>
   );
 }

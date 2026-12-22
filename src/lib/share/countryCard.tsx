@@ -46,6 +46,8 @@ export async function renderCountryCard(rawCode: string, format: CardFormat): Pr
   const n = all.length;
   const rank = all.findIndex(r => r.cc === code) + 1;
   const composite = all.find(r => r.cc === code)?.v ?? null;
+  // Registered countries without a composite (structural index only) have no rank here.
+  if (rank === 0) return new Response('Not found', { status: 404 });
   const band = bandFor(composite);
 
   // Headline: rank from the stressed end for the upper half, from the calm end otherwise.
