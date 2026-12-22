@@ -99,6 +99,17 @@ export const loadOverview = cache(async (): Promise<Overview | null> => {
   return sb ? shared('overview', () => fetchOverview(sb)) : null;
 });
 
+export interface MetaScoreRow { country_code: string; meta_index: MetaIndex; value: number | null }
+
+const fetchMetaScores = (sb: SupabaseClient) => shared('metas', async () => rowsOrThrow<MetaScoreRow>(
+  'meta-indexes', await sb.from('v_country_latest_meta_indexes').select('country_code, meta_index, value')));
+
+/** Latest domain scores of every country; null without env. */
+export const loadMetaScores = cache(async (): Promise<MetaScoreRow[] | null> => {
+  const sb = await anonClient();
+  return sb ? fetchMetaScores(sb) : null;
+});
+
 export interface PairData {
   a: CompareCountry;
   b: CompareCountry;
@@ -114,8 +125,7 @@ export const loadPair = cache(async (codeA: string, codeB: string): Promise<Pair
   if (![codeA, codeB].every(c => overview.countries.some(x => x.code === c))) return 'unknown';
 
   const [metas, indicators, live] = await Promise.all([
-    shared('metas', async () => rowsOrThrow<{ country_code: string; meta_index: MetaIndex; value: number | null }>(
-      'meta-indexes', await sb.from('v_country_latest_meta_indexes').select('country_code, meta_index, value'))),
+    fetchMetaScores(sb),
     shared('indicators', async () => rowsOrThrow<CompareIndicator>(
       'indicators', await sb.from('indicators').select('id, meta_index, name, source_org, source_url, unit').eq('active', true).order('display_order', { ascending: true }))),
     shared('live', () => loadLatestLive(sb)),

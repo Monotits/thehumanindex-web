@@ -20,6 +20,13 @@ export const CURRENT_METHOD_VERSION = '2.3';
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: '2026-12-22', version: '2.3', kind: 'new',
+    title: 'Country group averages',
+    detail:
+      'New pages for the G7, G20, EU, euro area, OECD, BRICS, Nordic countries, NATO and the Commonwealth: member ranking, average composite and average per domain. Averages are unweighted means of the members we track, and each page says how many of the members that is.',
+    effect: 'None on existing scores.',
+  },
+  {
+    date: '2026-12-22', version: '2.3', kind: 'new',
     title: 'Structural index opened to every country with enough World Bank data',
     detail:
       'The historical structural index (hsi-3, World Bank series only) is now computed for all World Bank economies, not just the 25 with the full index. A country is scored when at least 12 of the 16 series and half of every domain have a value within the 5-year window; the rest get no score. New: a page per scored country, a structural ranking and rankings by region. Structural-only countries are labelled as such everywhere.',

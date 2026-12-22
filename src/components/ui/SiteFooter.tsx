@@ -49,6 +49,7 @@ export function SiteFooter() {
               <li><Link href="/countries" className="hover:text-foreground">Countries ({COUNTRY_COUNT})</Link></li>
               <li><Link href="/indicators" className="hover:text-foreground">Indicators ({INDICATOR_COUNT})</Link></li>
               <li><Link href="/top-10" className="hover:text-foreground">Country rankings</Link></li>
+              <li><Link href="/groups" className="hover:text-foreground">Country groups</Link></li>
               <li><Link href="/countries?view=table" className="hover:text-foreground">Sortable table</Link></li>
               <li><Link href="/data-sources" className="hover:text-foreground">Data sources</Link></li>
               <li><Link href="/dataset" className="hover:text-foreground">Dataset & API</Link></li>

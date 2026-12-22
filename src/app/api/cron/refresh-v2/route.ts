@@ -20,6 +20,7 @@
 
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { COUNTRY_GROUPS } from '@/lib/groups/catalog';
 import { FULL_INDEX_CODES } from '@/lib/history/universe';
 import { changedUrls, submitIndexNow } from '@/lib/seo/indexnow';
 import { createClient } from '@supabase/supabase-js';
@@ -361,6 +362,9 @@ export async function GET(request: Request) {
       revalidatePath('/compare');
       // /compare/[pair] is revalidated once a day by the live cron (08:00), which runs after this one:
       // doing it here too made every pair render twice a day (Active CPU budget).
+      // A handful of small pages, two shared queries each.
+      revalidatePath('/groups');
+      for (const g of COUNTRY_GROUPS) revalidatePath(`/groups/${g.slug}`);
       revalidatePath('/topics/[slug]', 'page');
       revalidatePath('/quiz');
       revalidatePath('/indicator/[id]', 'page');

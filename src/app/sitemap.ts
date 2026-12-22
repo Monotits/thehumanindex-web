@@ -57,6 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/indicators',    'weekly',  0.9],
     ['/compare',       'weekly',  0.8],
     ['/top-10',        'weekly',  0.9],
+    ['/groups',        'weekly',  0.75],
     ['/topics',        'weekly',  0.9],
     ['/dataset',       'monthly', 0.75],
     ['/pulse',         'weekly',  0.85],
@@ -172,6 +173,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 0.85,
     });
+  }
+
+  // ── Country groups (static catalog) ──
+  const { COUNTRY_GROUPS } = await import('@/lib/groups/catalog');
+  for (const g of COUNTRY_GROUPS) {
+    out.push({ url: `${BASE}/groups/${g.slug}`, lastModified: today, changeFrequency: 'weekly', priority: 0.75 });
   }
 
   // ── Topic hub pages ──

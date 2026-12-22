@@ -15,6 +15,7 @@ import { contributionsByCountry, gapsVsAverage, type MetaRow } from '@/lib/decom
 import { perceptionGap } from '@/lib/decompose/perception';
 import { PerceptionGap } from '@/components/decompose/PerceptionGap';
 import { seedShare } from '@/lib/seeds/editions';
+import { GroupLinks } from '@/components/groups/GroupLinks';
 import { CompareLinks } from '@/components/compare/CompareLinks';
 import { loadHistorical, biggestJump } from '@/lib/history/present';
 import { eventsFor } from '@/lib/history/events';
@@ -490,6 +491,7 @@ export default async function CountryDetailPage({
               <CountryShareCard code={country.code} name={country.name} />
             </div>
           </div>
+          <GroupLinks code={country.code} />
 
           {composite !== null && (
             <div className="mt-10 flex flex-wrap items-baseline gap-x-10 gap-y-6">
