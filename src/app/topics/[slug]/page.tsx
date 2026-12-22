@@ -7,6 +7,7 @@ import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
 import { bandFor, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
 import { TOPIC_CATALOG, getTopicEntry, type TopicEntry } from '@/lib/ui/topic-catalog';
 import { getActiveLocale } from '@/lib/ui/locale';
+import { dedupePulses, pulseDateLabel } from '@/lib/pulse/weeks';
 import { PageViewBeacon } from '@/components/PageViewBeacon';
 import { BreadcrumbJsonLd } from '@/components/JsonLd';
 import { ShareButton } from '@/components/ui/ShareButton';
@@ -166,13 +167,13 @@ async function loadTopic(entry: TopicEntry, locale: string) {
     .filter((k) => k.length > 2);
   const regex = tokens.length > 0 ? new RegExp(tokens.join('|'), 'i') : null;
 
-  const pulseRows = (pulsesRes.data ?? []) as Array<{
+  const pulseRows = dedupePulses((pulsesRes.data ?? []) as Array<{
     slug: string;
     title: string;
     country_code: string;
     published_at: string;
     body_markdown: string | null;
-  }>;
+  }>);
   const pulses: RelatedPulse[] = regex
     ? pulseRows
         .filter((p) => regex.test(p.title) || (p.body_markdown && regex.test(p.body_markdown)))
@@ -369,11 +370,7 @@ export default async function TopicPage({
                   <div className="text-xs uppercase tracking-wider text-foreground-subtle mb-2">
                     {p.country_code === 'global' ? 'Global' : p.country_code}
                     {' · '}
-                    {new Date(p.published_at).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
+                    {pulseDateLabel(p)}
                   </div>
                   <h3 className="font-serif text-lg font-semibold leading-snug group-hover:underline decoration-foreground-subtle/40 underline-offset-2 text-balance">
                     {p.title}

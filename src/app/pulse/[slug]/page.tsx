@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { renderMarkdown } from '@/lib/ui/markdown';
 import { getActiveLocale } from '@/lib/ui/locale';
+import { coveredWeek, dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
 import { NewsletterCTA } from '@/components/ui/NewsletterCTA';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
@@ -98,7 +99,7 @@ async function loadPulse(slug: string, locale: string) {
     .eq('country_code', pulse.country_code)
     .neq('slug', slug)
     .order('published_at', { ascending: false })
-    .limit(3);
+    .limit(24);
 
   // Live composite score for this Pulse's country — used to surface drift
   // between the score quoted in the article (a snapshot at publish time) and
@@ -122,7 +123,9 @@ async function loadPulse(slug: string, locale: string) {
   return {
     pulse,
     country,
-    related: (relRes.data ?? []) as RelatedRow[],
+    related: dedupePulses([pulse, ...((relRes.data ?? []) as RelatedRow[])])
+      .filter((r) => r.slug !== pulse.slug && (!coveredWeek(r) || coveredWeek(r) !== coveredWeek(pulse)))
+      .slice(0, 3),
     liveComposite,
   };
 }
@@ -131,14 +134,6 @@ function formatLongDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
@@ -230,6 +225,12 @@ export default async function PulseReaderPage({
               <time dateTime={pulse.published_at} className="tabular-nums">
                 {formatLongDate(pulse.published_at)}
               </time>
+              {coveredWeek(pulse) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Covers the {pulseDateLabel(pulse).replace('Week', 'week')}</span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>{readingMin} min read</span>
             </div>
@@ -268,8 +269,8 @@ export default async function PulseReaderPage({
           >
             <div>
               <strong className="text-foreground font-medium">
-                This Pulse reflects {country?.name ?? 'the country'}&apos;s reading on{' '}
-                {shortDate(pulse.published_at)}.
+                This Pulse reflects {country?.name ?? 'the country'}&apos;s reading {coveredWeek(pulse) ? 'for the' : 'on'}{' '}
+                {pulseDateLabel(pulse).replace('Week', 'week')}.
               </strong>{' '}
               The pipeline keeps moving — current composite is shown on the right.
             </div>
@@ -329,10 +330,10 @@ export default async function PulseReaderPage({
                     {r.title}
                   </span>
                   <time
-                    dateTime={r.published_at}
+                    dateTime={pulseSortDate(r)}
                     className="text-xs text-foreground-subtle tabular-nums shrink-0"
                   >
-                    {shortDate(r.published_at)}
+                    {pulseDateLabel(r)}
                   </time>
                 </Link>
               </li>

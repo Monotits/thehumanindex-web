@@ -11,17 +11,19 @@ import { WorldMap, type WorldMapCountry } from '@/components/ui/WorldMap';
 import { NewsletterCTA } from '@/components/ui/NewsletterCTA';
 import { bandFor, META_INDEXES, META_LABELS, META_WEIGHT, type MetaIndex } from '@/lib/ui/tokens';
 import { getActiveLocale } from '@/lib/ui/locale';
+import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
 import { afterBreak, loadCompositeHistory, pointsToDenseSeries, trendSummary } from '@/lib/ui/history';
 import { LiveMovers } from '@/components/live/LiveMovers';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
 import { computeReleases, loadLatestPeriods } from '@/lib/calendar/releases';
 import { loadLatestLive, newestReference, liveTone, LIVE_TONE_LABEL, LIVE_TONE_TEXT_CLASS, type LiveCountry } from '@/lib/live/present';
 import { displayCompany } from '@/lib/ui/company';
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export const metadata: Metadata = {
   title: 'The Human Index — Civilizational Stress Tracker',
   description:
-    'Civilizational stress composite across 25 countries and 29 indicators. Five meta-indexes: economic, social, mental, technological, environmental. Every score traceable to its source.',
+    `Civilizational stress composite across ${COUNTRY_COUNT} countries and ${INDICATOR_COUNT} indicators. Five meta-indexes: economic, social, mental, technological, environmental. Every score traceable to its source.`,
   alternates: { canonical: 'https://thehumanindex.org' },
 };
 
@@ -168,7 +170,8 @@ async function loadHomeData(locale: string) {
       ? Math.round((countries.reduce((s, c) => s + c.composite, 0) / countries.length) * 10) / 10
       : null;
 
-  // 3. Latest pulses — fetch 5 (1 featured + 4 preview list) — locale-aware
+  // 3. Latest pulses — 1 featured + 4 preview list, after de-duplicating by
+  //    country and covered week — locale-aware
   //    with English fallback for body_markdown excerpt rendering.
   let pulsesRes = await sb
     .from('commentary')
@@ -176,7 +179,7 @@ async function loadHomeData(locale: string) {
     .eq('type', 'weekly_pulse')
     .eq('locale', locale)
     .order('published_at', { ascending: false })
-    .limit(5);
+    .limit(60);
   let pulseFallback = false;
   if ((!pulsesRes.data || pulsesRes.data.length === 0) && locale !== 'en') {
     pulseFallback = true;
@@ -186,9 +189,9 @@ async function loadHomeData(locale: string) {
       .eq('type', 'weekly_pulse')
       .eq('locale', 'en')
       .order('published_at', { ascending: false })
-      .limit(5);
+      .limit(60);
   }
-  const allPulses = (pulsesRes.data ?? []) as Array<PulsePreview & { body_markdown: string | null }>;
+  const allPulses = dedupePulses((pulsesRes.data ?? []) as Array<PulsePreview & { body_markdown: string | null }>);
   const featured: FeaturedPulse | null = allPulses.length > 0
     ? { ...allPulses[0], fallbackUsed: pulseFallback }
     : null;
@@ -315,7 +318,7 @@ export default async function HomePage() {
               .
             </h1>
             <p className="mt-6 text-lg text-foreground-muted text-pretty max-w-2xl">
-              The Human Index tracks {countries.length || 25} countries across {indicatorCount ?? 29} indicators in five domains —
+              The Human Index tracks {countries.length || COUNTRY_COUNT} countries across {indicatorCount ?? INDICATOR_COUNT} indicators in five domains —
               economic, social, mental, technological, environmental. The pipeline
               checks daily; sources publish on their own cadence. Every
               number traceable.
@@ -427,12 +430,8 @@ export default async function HomePage() {
                   </span>
                 </div>
                 <div className="text-xs text-foreground-subtle tabular-nums">
-                  <time dateTime={featured.published_at}>
-                    {new Date(featured.published_at).toLocaleDateString('en-US', {
-                      month: 'long',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
+                  <time dateTime={pulseSortDate(featured)}>
+                    {pulseDateLabel(featured)}
                   </time>
                   {' · '}
                   {readingMinutes(featured.body_markdown)} min read
@@ -509,7 +508,7 @@ export default async function HomePage() {
             },
             {
               q: 'What is The Human Index?',
-              a: `An open civilizational stress index that scores ${countries.length} countries from 0 to 100 using ${indicatorCount ?? 29} indicators in five domains — economic, social, mental, technological and environmental — from sources such as the World Bank, Eurostat, OECD, IMF, IHME and Gallup. Every value links to its source; the derived data is free under CC BY-NC 4.0.`,
+              a: `An open civilizational stress index that scores ${countries.length} countries from 0 to 100 using ${indicatorCount ?? INDICATOR_COUNT} indicators in five domains — economic, social, mental, technological and environmental — from sources such as the World Bank, Eurostat, OECD, IMF, IHME and Gallup. Every value links to its source; the derived data is free under CC BY-NC 4.0.`,
             },
             {
               q: 'How often is it updated?',
@@ -563,11 +562,7 @@ export default async function HomePage() {
                   {p.title}
                 </h3>
                 <div className="text-xs text-foreground-muted tabular-nums">
-                  {new Date(p.published_at).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
+                  {pulseDateLabel(p)}
                 </div>
               </Link>
             ))}
@@ -659,8 +654,8 @@ export default async function HomePage() {
       <section className="border-t border-border bg-background-alt/40">
         <div className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid md:grid-cols-4 gap-8">
-            <TrustStat label="Countries" value="25" caption="Each with composite + 5 meta-index breakdown" />
-            <TrustStat label="Indicators" value={String(indicatorCount ?? 29)} caption="Normalized to a 0–100 stress scale" />
+            <TrustStat label="Countries" value={String(COUNTRY_COUNT)} caption="Each with composite + 5 meta-index breakdown" />
+            <TrustStat label="Indicators" value={String(indicatorCount ?? INDICATOR_COUNT)} caption="Normalized to a 0–100 stress scale" />
             <TrustStat label="Meta-indexes" value="5" caption="Economic · Social · Mental · Tech · Environ" />
             <TrustStat label="Pipeline check" value="Daily" caption="Source cadence varies; see methodology" />
           </div>

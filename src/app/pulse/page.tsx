@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import { getActiveLocale } from '@/lib/ui/locale';
+import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
 
 // ISR: content is English-only (getActiveLocale() is pinned), so nothing here
 // depends on the request. Cached pages answer crawlers in ~100ms instead of 1.5-2s.
@@ -78,7 +79,9 @@ async function loadPulses(locale: string): Promise<{
     .select('code, name, flag_emoji')
     .eq('active', true);
 
-  const pulses = (pulsesRes.data ?? []) as PulseRow[];
+  // One briefing per country and covered week, ordered by the week covered:
+  // published_at is when a batch went live, not the week it is about.
+  const pulses = dedupePulses((pulsesRes.data ?? []) as PulseRow[]);
   const countryNames = new Map<string, CountryRow>(
     (countriesRes.data ?? []).map((r) => [
       (r as { code: string }).code,
@@ -87,14 +90,6 @@ async function loadPulses(locale: string): Promise<{
   );
 
   return { pulses, countryNames, fallbackUsed };
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }
 
 export default async function PulsePage() {
@@ -108,7 +103,7 @@ export default async function PulsePage() {
   // Bucket by year-month
   const buckets = new Map<string, PulseRow[]>();
   for (const p of rest) {
-    const ym = p.published_at.slice(0, 7); // YYYY-MM
+    const ym = pulseSortDate(p).slice(0, 7); // YYYY-MM
     if (!buckets.has(ym)) buckets.set(ym, []);
     buckets.get(ym)!.push(p);
   }
@@ -161,6 +156,7 @@ export default async function PulsePage() {
               const label = new Date(`${ym}-01`).toLocaleDateString('en-US', {
                 month: 'long',
                 year: 'numeric',
+                timeZone: 'UTC',
               });
               return (
                 <div key={ym}>
@@ -228,8 +224,8 @@ function FeaturedPulse({
           <span>{pulse.country_code}</span>
         )}
         <span aria-hidden="true">·</span>
-        <time dateTime={pulse.published_at} className="tabular-nums">
-          {formatDate(pulse.published_at)}
+        <time dateTime={pulseSortDate(pulse)} className="tabular-nums">
+          {pulseDateLabel(pulse)}
         </time>
       </div>
       <h3 className="font-serif text-2xl font-semibold leading-snug mb-3 text-balance group-hover:underline decoration-foreground-subtle/40 underline-offset-2">
@@ -274,10 +270,10 @@ function PulseRowItem({
           </h4>
         </div>
         <time
-          dateTime={pulse.published_at}
+          dateTime={pulseSortDate(pulse)}
           className="text-xs text-foreground-subtle tabular-nums shrink-0 mt-1 sm:mt-0"
         >
-          {formatDate(pulse.published_at)}
+          {pulseDateLabel(pulse)}
         </time>
       </Link>
     </li>

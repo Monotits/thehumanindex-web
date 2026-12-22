@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
+import { dedupePulses } from '@/lib/pulse/weeks'
 import { Commentary } from '@/lib/types'
+import { COUNTRY_COUNT } from '@/lib/siteFacts'
 
 export const revalidate = 21600; // 6h: PD publishes Pulse/Research/layoffs during the day
 
@@ -15,10 +17,10 @@ export async function GET() {
       .select('*')
       .eq('type', 'weekly_pulse')
       .order('published_at', { ascending: false })
-      .limit(20)
+      .limit(60)
 
     if (!error && data && data.length > 0) {
-      commentaries = data as Commentary[]
+      commentaries = dedupePulses(data as Commentary[]).slice(0, 20)
     }
   } catch (e) {
     console.error('Feed: Supabase fetch failed:', e)
@@ -40,7 +42,7 @@ export async function GET() {
       <link>${siteUrl}</link>
       <guid isPermaLink="true">${siteUrl}/launch</guid>
       <pubDate>${new Date().toUTCString()}</pubDate>
-      <description>Country stress scores across 25 countries. Weekly Pulse briefings at thehumanindex.org/pulse.</description>
+      <description>Country stress scores across ${COUNTRY_COUNT} countries. Weekly Pulse briefings at thehumanindex.org/pulse.</description>
     </item>
   </channel>
 </rss>`
