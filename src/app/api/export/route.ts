@@ -1,10 +1,13 @@
 /**
- * GET /api/export?dataset=<name>[&country=<iso2>] → CSV download.
+ * GET /api/export?dataset=<name>[&country=<iso2>][&scope=all] → CSV download.
  *
  * Datasets:
  *   scores      latest composite + meta-indexes + Live score (our derived data, CC BY-NC 4.0)
  *   historical  annual historical structural index 2000→ (derived, CC BY-NC 4.0)
  *   worldbank   underlying World Bank annual values (World Bank Open Data, CC BY 4.0)
+ *
+ * historical / worldbank cover the full-index countries by default; scope=all
+ * adds every structural-only country, country=<iso2> works for any of them.
  *
  * Raw values from proprietary reference sources (Gallup, Edelman,
  * DataReportal, McKinsey, IHME, WVS, OECD Better Life…) are deliberately NOT
@@ -14,12 +17,14 @@
 
 import { anonClient } from '@/lib/live/present';
 import { toCsv } from '@/lib/export/csv';
+import { FULL_INDEX_CODES } from '@/lib/history/universe';
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
+export const maxDuration = 60; // scope=all pages through ~80k rows
 
 const META = ['economic', 'social', 'mental', 'technological', 'environmental'] as const;
 
-function csvResponse(name: string, body: string, license: string) {
+function csvResponse(name: string, body: string | ReadableStream<Uint8Array>, license: string) {
   return new Response(body, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -42,7 +47,8 @@ export async function GET(req: Request) {
   const sb = await anonClient();
   if (!sb) return new Response('Server misconfigured', { status: 500 });
   const today = new Date().toISOString().slice(0, 10);
-  const suffix = country ? `-${country.toLowerCase()}` : '';
+  const scopeAll = !country && url.searchParams.get('scope') === 'all';
+  const suffix = country ? `-${country.toLowerCase()}` : scopeAll ? '-all-countries' : '';
 
   if (dataset === 'scores') {
     let cq = sb.from('countries').select('code, name, region').eq('active', true).order('name');
@@ -74,12 +80,20 @@ export async function GET(req: Request) {
   }
 
   if (dataset === 'historical') {
-    let q = sb.from('historical_scores').select('country_code, year, composite, meta, indicators_used, indicators_total, method_version')
-      .order('country_code').order('year');
-    if (country) q = q.eq('country_code', country);
-    const { data, error } = await q;
-    if (error) return new Response('Data unavailable', { status: 503 });
-    const rows = (data ?? []).map(r => [r.country_code, r.year, r.composite,
+    // Supabase caps a page at 1000 rows — page through.
+    const data: { country_code: string; year: number; composite: number; meta: unknown; indicators_used: number; indicators_total: number; method_version: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      let q = sb.from('historical_scores').select('country_code, year, composite, meta, indicators_used, indicators_total, method_version')
+        .not('composite', 'is', null) // years below the publication gate have no score
+        .order('country_code').order('year').range(from, from + 999);
+      if (country) q = q.eq('country_code', country);
+      else if (!scopeAll) q = q.in('country_code', [...FULL_INDEX_CODES]);
+      const page = await q;
+      if (page.error) return new Response('Data unavailable', { status: 503 });
+      data.push(...(page.data ?? []));
+      if (!page.data || page.data.length < 1000) break;
+    }
+    const rows = data.map(r => [r.country_code, r.year, r.composite,
       ...['economic', 'social', 'mental', 'environmental'].map(m => (r.meta as Record<string, { value: number | null }>)[m]?.value ?? null),
       r.indicators_used, r.indicators_total, r.method_version]);
     return csvResponse(`thi-historical-annual${suffix}-${today}.csv`, toCsv(
@@ -87,20 +101,32 @@ export async function GET(req: Request) {
   }
 
   if (dataset === 'worldbank') {
-    // Supabase caps a page at 1000 rows — page through.
-    const all: { country_code: string; indicator_id: string; year: number; raw_value: number; normalized_value: number | null }[] = [];
-    for (let from = 0; from < 50_000; from += 1000) {
+    // Streamed page by page: with scope=all the file outgrows Vercel's 4.5 MB buffered-response limit.
+    const readPage = (from: number) => {
       let q = sb.from('historical_indicator_values').select('country_code, indicator_id, year, raw_value, normalized_value')
         .gte('year', 2000).order('country_code').order('indicator_id').order('year').range(from, from + 999);
       if (country) q = q.eq('country_code', country);
-      const { data, error } = await q;
-      if (error) return new Response('Data unavailable', { status: 503 });
-      all.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
-    }
-    return csvResponse(`thi-worldbank-annual${suffix}-${today}.csv`, toCsv(
-      ['iso2', 'indicator_id', 'year', 'raw_value', 'stress_score_0_100'],
-      all.map(r => [r.country_code, r.indicator_id, r.year, r.raw_value, r.normalized_value])), 'World Bank Open Data, CC BY 4.0');
+      else if (!scopeAll) q = q.in('country_code', [...FULL_INDEX_CODES]);
+      return q;
+    };
+    const header = ['iso2', 'indicator_id', 'year', 'raw_value', 'stress_score_0_100'];
+    const first = await readPage(0);
+    if (first.error) return new Response('Data unavailable', { status: 503 });
+    const enc = new TextEncoder();
+    let batch = first.data ?? [], from = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const csv = toCsv(header, batch.map(r => [r.country_code, r.indicator_id, r.year, r.raw_value, r.normalized_value]));
+        controller.enqueue(enc.encode(from === 0 ? csv : csv.slice(csv.indexOf('\r\n') + 2)));
+        if (batch.length < 1000) return controller.close();
+        from += 1000;
+        const next = await readPage(from);
+        // Abort the download rather than hand over a silently truncated file.
+        if (next.error) return controller.error(new Error(next.error.message));
+        batch = next.data ?? [];
+      },
+    });
+    return csvResponse(`thi-worldbank-annual${suffix}-${today}.csv`, stream, 'World Bank Open Data, CC BY 4.0');
   }
 
   return new Response('Unknown dataset. Use scores | historical | worldbank.', { status: 400 });

@@ -142,6 +142,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  // ── Structural index: rankings + structural-only countries (published scores only) ──
+  const { loadStructuralSnapshot, publishedRegions } = await import('@/lib/history/structural');
+  const structural = await loadStructuralSnapshot().catch(() => null);
+  if (structural) {
+    const paths = ['/countries/structural', ...publishedRegions(structural).map(r => `/countries/structural/${r}`),
+      ...structural.rows.filter(r => !r.full).map(r => `/country/${r.iso2.toLowerCase()}`)];
+    for (const path of paths) out.push({ url: `${BASE}${path}`, changeFrequency: 'monthly', priority: 0.6 });
+  }
+
   // ── Indicator detail pages ──
   const indicators = (indicatorsRes.data ?? []) as Array<{ id: string }>;
   for (const i of indicators) {

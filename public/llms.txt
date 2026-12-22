@@ -22,6 +22,7 @@ normalization bounds.
 
 - [Country rankings](https://thehumanindex.org/countries): all 25 tracked countries with live composite scores
 - [Compare countries](https://thehumanindex.org/compare): any two countries side by side at /compare/{iso2}-vs-{iso2}, codes in alphabetical order (e.g. /compare/de-vs-us)
+- [Structural index ranking](https://thehumanindex.org/countries/structural): a separate, narrower score from World Bank data only, for every country with enough series (the 25 full-index countries included)
 - [Methodology](https://thehumanindex.org/methodology): how the index is computed, normalization bounds, band thresholds
 - [Indicators](https://thehumanindex.org/indicators): all 29 indicators with sources and definitions
 - [Top 10 rankings](https://thehumanindex.org/top-10): ranked lists (most/least stressed countries, loneliness, housing, and more)
@@ -45,3 +46,7 @@ normalization bounds.
   on the page; the methodology version is listed at /changelog.
 - Per-country detail lives at https://thehumanindex.org/country/{iso2},
   e.g. /country/us, /country/de, /country/tr.
+- Two different scores exist. The full index covers 25 countries. The
+  structural index (World Bank series only, four domains) covers more, and its
+  country pages are headed "Structural index only". Never compare a full index
+  score with a structural index score, and name the index when quoting one.

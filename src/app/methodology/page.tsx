@@ -10,6 +10,8 @@ import {
 } from '@/lib/ui/tokens';
 import { FAQPageJsonLd } from '@/components/JsonLd';
 import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
+import { DOMAIN_INPUTS, HSI_INPUTS_TOTAL, MIN_INPUTS } from '@/lib/history/coverage';
+import { FULL_INDEX_CODES } from '@/lib/history/universe';
 
 export const dynamic = 'force-static';
 
@@ -418,6 +420,36 @@ export default function MethodologyPage() {
           <p>
             Data: <Link href="/api/historical/us">/api/historical/&#123;iso2&#125;</Link> (add <code>?indicators=1</code> for the underlying observations).
           </p>
+        </div>
+      </section>
+
+      {/* ── STRUCTURAL COVERAGE ── */}
+      <section id="structural-coverage" className="max-w-prose-wide mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">
+        <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-4">
+          Structural index coverage
+        </h2>
+        <div className="prose prose-thi">
+          <p>
+            The site publishes two scores. The <strong>full index</strong> covers {FULL_INDEX_CODES.size} countries and draws on many sources,
+            including surveys. The <strong>structural index</strong> is the historical series above, computed the same way for every country
+            the World Bank data can support, those {FULL_INDEX_CODES.size} included. Countries with only the structural index are labelled so
+            on their page, and the <Link href="/countries/structural">structural ranking</Link> shows how many countries are scored.
+          </p>
+          <p>A country gets a structural score for a year only if, within the 5-year carry-forward window:</p>
+          <ul>
+            <li>at least {MIN_INPUTS} of the {HSI_INPUTS_TOTAL} World Bank series have a value, and</li>
+            <li>at least half of the series in each of the four domains have a value (economic {DOMAIN_INPUTS.economic}, social {DOMAIN_INPUTS.social}, mental {DOMAIN_INPUTS.mental}, environmental {DOMAIN_INPUTS.environmental} series).</li>
+          </ul>
+          <p>
+            Countries below that line get no score and no page. Missing series are left out, never estimated, and the weights rescale over
+            what remains. Country names, regions and income groups follow the World Bank.
+          </p>
+          <p>Known limits:</p>
+          <ul>
+            <li>The normalisation bounds were set for the {FULL_INDEX_CODES.size} full-index countries. Values beyond a bound count as 0 or 100, so differences between countries at the extremes are compressed.</li>
+            <li>The indicators were chosen with those countries in mind too. Low birth rates count as stress but high ones do not, and the World Bank&apos;s renewable energy share includes traditional wood and charcoal, so some low-income countries score lower on those two series than their conditions suggest.</li>
+            <li>War, displacement and repression are not among the inputs and only show indirectly.</li>
+          </ul>
         </div>
       </section>
 

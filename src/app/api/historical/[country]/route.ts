@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import { anonClient } from '@/lib/live/present';
+import { isFullIndexCountry } from '@/lib/history/universe';
 
 export const revalidate = 86400;
 
@@ -31,10 +32,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ country:
     ok: true,
     country_code: cc,
     series: 'Historical structural index (HSI)',
+    index_available: isFullIndexCountry(cc) ? 'full + structural' : 'structural only',
     license: 'CC BY-NC 4.0 (scores); underlying values: World Bank Open Data, CC BY 4.0',
     attribution: 'The Human Index (thehumanindex.org), using World Bank Open Data',
     methodology: 'https://thehumanindex.org/methodology#historical-series',
-    note: 'Not the live composite: built only from indicators with annual World Bank histories; the technological meta-index has no inputs.',
+    note: 'Not the live composite: built only from indicators with annual World Bank histories; the technological meta-index has no inputs. A null composite means too few World Bank series that year to publish a score (see /methodology#structural-coverage).',
     scores: scoresRes.data,
     ...(withIndicators ? { indicators: valuesRes.data } : {}),
   }, { headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=86400' } });

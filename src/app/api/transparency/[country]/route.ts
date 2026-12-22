@@ -83,7 +83,7 @@ export async function GET(
 
   // Fan out: country meta, indicator registry, source breakdown, divergence streaks.
   const [countryRes, indicatorsRes, breakdownRes, streaksRes] = await Promise.all([
-    sb.from('countries').select('code,name,region,flag_emoji').eq('code', countryCode).single(),
+    sb.from('countries').select('code,name,region,flag_emoji').eq('code', countryCode).eq('active', true).single(),
     sb.from('indicators').select('id,name,meta_index,unit,source_org,source_url').eq('active', true),
     sb
       .from('v_indicator_source_breakdown')
