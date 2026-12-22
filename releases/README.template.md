@@ -2,7 +2,7 @@
 
 Snapshot taken {{DATE}} (UTC) from https://thehumanindex.org. Methodology: https://thehumanindex.org/methodology. Change log: https://thehumanindex.org/changelog.
 
-The Human Index scores 25 countries from 0 to 100 on civilizational stress (higher = more stress). Up to 29 indicators from public statistics and published surveys (World Bank, Eurostat, OECD, IMF WEO, ERA5 via World Bank CCKP, IHME GBD, Gallup, World Happiness Report, EVS/WVS, DataReportal, WRI Aqueduct and others) are normalized to a 0–100 stress scale against fixed bounds and averaged into five domains, weighted economic 28%, social 22%, mental 22%, technological 11% (half weight while it rests on one indicator) and environmental 17%. Values older than five years are excluded; three-to-five-year-old values count at half weight.
+The Human Index scores 25 countries from 0 to 100 on civilizational stress (higher = more stress). Up to 30 indicators from public statistics and published surveys (World Bank, Eurostat, OECD, IMF WEO, ERA5 via World Bank CCKP, IHME GBD, Gallup, World Happiness Report, EVS/WVS, DataReportal, Ipsos, WRI Aqueduct and others) are normalized to a 0–100 stress scale against fixed bounds and averaged into five domains, weighted economic 28%, social 22%, mental 22%, technological 11% (half weight until it has at least three indicators) and environmental 17%. Values older than five years are excluded; three-to-five-year-old values count at half weight.
 
 ## Files
 
@@ -39,7 +39,7 @@ Ranking, domain scores, Live signals and the indicator list with sources.
 
 ## Licence and attribution
 
-Derived scores: CC BY-NC 4.0. Raw values from proprietary survey sources (e.g. Gallup, DataReportal) are not redistributed here; they remain under their publishers' terms. Cite as:
+Derived scores: CC BY-NC 4.0. Raw values from proprietary survey sources (e.g. Gallup, DataReportal, Ipsos) are not redistributed here; they remain under their publishers' terms. Cite as:
 
 > The Human Index ({{RELEASE}}). Civilizational Stress Dataset, release {{RELEASE}}. https://thehumanindex.org
 

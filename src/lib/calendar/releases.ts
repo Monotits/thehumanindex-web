@@ -44,7 +44,7 @@ export const RELEASE_SOURCES: ReleaseSource[] = [
     calendarUrl: 'https://www.gdacs.org/', note: 'Continuous; checked daily.' },
   { id: 'worldbank', short: 'annual indicators', name: 'Annual indicators (16)', publisher: 'World Bank', cadence: 'irregular',
     calendarUrl: 'https://datatopics.worldbank.org/world-development-indicators/', note: 'World Development Indicators update several times a year; we re-read monthly.' },
-  { id: 'reference', short: 'survey indicators', name: 'Survey & report indicators (11)', publisher: 'Gallup, OECD, IHME, WHR, EVS/WVS, DataReportal, others', cadence: 'irregular',
+  { id: 'reference', short: 'survey indicators', name: 'Survey & report indicators (12)', publisher: 'Gallup, OECD, IHME, WHR, EVS/WVS, DataReportal, Ipsos, others', cadence: 'irregular',
     calendarUrl: 'https://thehumanindex.org/methodology', note: 'Annual reports; refreshed by hand when a new edition is published.' },
 ];
 

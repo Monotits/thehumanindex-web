@@ -149,7 +149,7 @@ export function DatasetJsonLd() {
         '@type': 'Dataset',
         name: 'The Human Index — Civilizational Stress Dataset',
         description:
-          `Civilizational stress composite across ${COUNTRY_COUNT} countries and ${INDICATOR_COUNT} indicators, grouped into five meta-indexes (economic, social, mental, technological, environmental). Sourced from World Bank, Eurostat, OECD, IMF WEO, ERA5 (Copernicus) via World Bank CCKP, IHME GBD, Gallup, World Happiness Report, EVS/WVS, DataReportal, WRI Aqueduct.`,
+          `Civilizational stress composite across ${COUNTRY_COUNT} countries and ${INDICATOR_COUNT} indicators, grouped into five meta-indexes (economic, social, mental, technological, environmental). Sourced from World Bank, Eurostat, OECD, IMF WEO, ERA5 (Copernicus) via World Bank CCKP, IHME GBD, Gallup, World Happiness Report, EVS/WVS, DataReportal, Ipsos, WRI Aqueduct.`,
         url: 'https://thehumanindex.org',
         license: 'https://creativecommons.org/licenses/by-nc/4.0/',
         creator: {

@@ -1,14 +1,16 @@
 # The Human Index
 
-> A civilizational stress index: 25 countries scored 0-100 across 29
+> A civilizational stress index: 25 countries scored 0-100 across 30
 > indicators grouped into five meta-indexes (economic, social, mental,
 > technological, environmental). Every number is source-attributed
 > (World Bank, Eurostat, OECD, IMF WEO, ERA5, IHME, Gallup, World Happiness
-> Report, EVS/WVS, DataReportal and more) and the derived dataset is open
+> Report, EVS/WVS, DataReportal, Ipsos and more) and the derived dataset is open
 > under CC BY-NC 4.0.
 
 The composite score maps to five bands: up to 25 low, up to 45 moderate,
-up to 65 elevated, up to 80 high, above 80 critical. The pipeline re-checks
+up to 65 elevated, up to 80 high, above 80 critical. Domain weights: economic
+28%, social 22%, mental 22%, technological 11% (half weight until it has at
+least three indicators), environmental 17%. The pipeline re-checks
 every source daily, but most inputs are annual, so the composite moves when
 publishers release new editions; a separate Live layer tracks monthly and
 daily signals. Each value keeps its raw source value, reference date and
@@ -25,7 +27,7 @@ normalization bounds.
 - [Country groups](https://thehumanindex.org/groups): average scores and member rankings for the G7, G20, EU, euro area, OECD, BRICS and NATO, at /groups/{slug} (e.g. /groups/g7). Averages are unweighted means of the tracked members only; quote the "N of M members tracked" note with them
 - [Structural index directory](https://thehumanindex.org/countries/structural): one time series per country from World Bank data only, for every country with enough series (the 25 full-index countries included). Not comparable between countries
 - [Methodology](https://thehumanindex.org/methodology): how the index is computed, normalization bounds, band thresholds
-- [Indicators](https://thehumanindex.org/indicators): all 29 indicators with sources and definitions
+- [Indicators](https://thehumanindex.org/indicators): all 30 indicators with sources and definitions
 - [Top 10 rankings](https://thehumanindex.org/top-10): ranked lists (most/least stressed countries, loneliness, housing, and more)
 - [Topics](https://thehumanindex.org/topics): topic hubs aggregating related indicators
 - [Glossary](https://thehumanindex.org/glossary): plain-language definitions of every term used

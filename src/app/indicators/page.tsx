@@ -166,9 +166,10 @@ export default async function IndicatorsIndexPage() {
                 Retired on November 2, 2026 (migration 034). No cross-country
                 source exists for problematic device use among adults, and the
                 automation figures were a triangulation without per-country
-                citations. The Technological meta-index now rests on daily
-                screen time alone and counts at half weight until a second
-                citable measure exists.
+                citations. The Technological meta-index now uses daily
+                screen time and nervousness about AI (Ipsos). Neither one
+                measures addiction or jobs lost to automation, and the domain
+                counts at half weight until it has at least three indicators.
               </div>
             </li>
           </ul>

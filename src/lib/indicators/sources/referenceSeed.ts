@@ -18,6 +18,7 @@
  *   - social_trust              (EVS/WVS wave 7 via OWID, 2017–2022)
  *   - loneliness                (Gallup World Poll 2023)
  *   - screen_time               (DataReportal Digital 2025, data Q3 2024)
+ *   - ai_nervousness            (Ipsos AI Monitor 2026)
  *   - depression_prevalence     (IHME GBD 2023, age-standardized)
  *   - anxiety_prevalence        (IHME GBD 2023, age-standardized)
  *   - temperature_anomaly       (Berkeley Earth 2024 per-country)
@@ -41,8 +42,14 @@ interface SeedEntry {
   year: number;
   values: CountrySeed;
   source: string;
+  /** Exact document and page the values were read from; stored with every row. */
+  sourceUrl?: string;
+  sourcePage?: number;
   /** Per-country reference years where they differ from `year`. */
   yearByCountry?: Record<string, number>;
+  /** Exact end of fieldwork. Needed when `year` is the current year: the
+   *  default (31 December) would be future-dated and dropped from the score. */
+  referenceDate?: string;
 }
 
 const SEEDS: SeedEntry[] = [
@@ -160,6 +167,30 @@ const SEEDS: SeedEntry[] = [
       NL: 5.7, SE: 6.0, NO: 5.6, PL: 6.4, TR: 7.2, CH: 5.8,
       JP: 4.2, KR: 5.4, IN: 6.8, SG: 6.6,
       AU: 6.1, NZ: 6.5, BR: 9.2, AR: 8.7, ZA: 9.6, IL: 7.4, AE: 8.0,
+    },
+  },
+
+  // ── ai_nervousness (% agreeing AI products and services make them nervous) ──
+  {
+    indicatorId: 'ai_nervousness',
+    // Ipsos AI Monitor 2026, p. 15: "Products and services using artificial
+    // intelligence make me nervous", % agree, 23,532 online adults under 75 in
+    // 32 countries, 20 Mar – 3 Apr 2026. The chart prints each percentage as a
+    // number; all 22 were checked twice against the PDF on 2026-12-23.
+    // Reuse: ipsos.com legal mentions allow published poll results with credit.
+    // NO, CH, AE not surveyed in 2026 → omitted (CH's 2025 value is not used).
+    // Ipsos flags BR, IN, IL, MX, SG, ZA, TR samples as more urban, educated
+    // or affluent than the population.
+    year: 2026,
+    referenceDate: '2026-04-03',
+    source: 'Ipsos AI Monitor 2026',
+    sourceUrl: 'https://www.ipsos.com/sites/default/files/ct/news/documents/2026-06/Ipsos-AI-Monitor-2026.pdf',
+    sourcePage: 15,
+    values: {
+      US: 64, CA: 67, MX: 51, GB: 62, DE: 41, FR: 49, ES: 52, IT: 45,
+      NL: 47, SE: 57, PL: 37, TR: 48,
+      JP: 31, KR: 40, IN: 63, SG: 58,
+      AU: 67, NZ: 65, BR: 41, AR: 44, ZA: 53, IL: 30,
     },
   },
 
@@ -331,8 +362,12 @@ export const referenceSeedAdapter: IndicatorAdapter = {
           countryCode: c.code,
           indicatorId: seed.indicatorId,
           rawValue: v,
-          referenceDate: `${seed.yearByCountry?.[c.code] ?? seed.year}-12-31`,
-          payload: { source: seed.source, year: seed.yearByCountry?.[c.code] ?? seed.year },
+          referenceDate: seed.referenceDate ?? `${seed.yearByCountry?.[c.code] ?? seed.year}-12-31`,
+          payload: {
+            source: seed.source,
+            year: seed.yearByCountry?.[c.code] ?? seed.year,
+            ...(seed.sourceUrl && { source_url: seed.sourceUrl, source_page: seed.sourcePage }),
+          },
         });
       }
     }

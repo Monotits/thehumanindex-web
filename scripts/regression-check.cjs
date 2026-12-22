@@ -91,6 +91,12 @@ try {
     econ.rawData.contributors.reduce((s, x) => s + x.weight, 0);
   assert.equal(Math.round(re * 10) / 10, econ.value);
 
+  // 3b. The displayed weights are the computed weights, and sum to 1
+  const { DEFAULT_META_WEIGHTS } = require(path.join(out, 'src/lib/indicators/composeMetaIndex.js'));
+  const { META_WEIGHT } = require(path.join(out, 'src/lib/ui/tokens.js'));
+  assert.deepEqual(META_WEIGHT, DEFAULT_META_WEIGHTS);
+  assert.ok(Math.abs(Object.values(DEFAULT_META_WEIGHTS).reduce((a, b) => a + b, 0) - 1) < 1e-9);
+
   // 4. Source priority: retired adapters can never outrank live ones
   assert.ok(adapterPriority('eurostat') < adapterPriority('worldBank'));
   assert.ok(adapterPriority('worldBank') < adapterPriority('imf')); // imf retired (HTTP 403)
@@ -131,6 +137,15 @@ try {
   for (const [id, on] of active) {
     assert.equal(facts.ACTIVE_INDICATOR_IDS.includes(id), on, `siteFacts disagrees with migrations on ${id}`);
   }
+
+  // Technological stays at half weight until it has enough indicators.
+  const { DEFAULT_META_WEIGHTS: W, TECHNOLOGICAL_FULL_WEIGHT_MIN_INDICATORS: MIN_TECH } =
+    require(path.join(out, 'src/lib/indicators/composeMetaIndex.js'));
+  const allSql = readdirSync(migDir).map((f) => readFileSync(path.join(migDir, f), 'utf8')).join('\n');
+  const techIds = facts.ACTIVE_INDICATOR_IDS.filter((id) => new RegExp(`\\('${id}',\\s*'technological'`).test(allSql));
+  assert.ok(techIds.includes('screen_time'), 'technological indicator scan found nothing; the pattern needs updating');
+  assert.equal(W.technological, techIds.length >= MIN_TECH ? 0.20 : 0.11,
+    `technological weight does not fit its ${techIds.length} indicators`);
 
   // Hardcoded counts. Subset counts ("16 indicators" from the World Bank) stay
   // legal, so only counts of 20 or more are compared.

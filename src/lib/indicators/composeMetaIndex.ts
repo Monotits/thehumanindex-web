@@ -14,11 +14,16 @@ import { IndicatorRegistryRow, MetaIndex, META_INDEXES } from './types';
 import type { NormalizedMeasurement } from './orchestrator';
 
 // Default composite weights across the 5 meta-indexes. Sums to 1.0.
-// v2.3 (2026-11-02): Technological is at HALF its base weight (0.20 → 0.10,
-// others rescaled: base 0.25/0.20/0.20/0.10/0.15 ÷ 0.90) while it rests on a
-// single indicator (screen_time) after digital_addiction and
-// automation_exposure were retired. Restore base weights (0.25/0.20/0.20/
-// 0.20/0.15) once it has ≥2 sourced indicators. Keep ui/tokens.ts in sync.
+// Technological is at HALF its base weight (0.20 → 0.10, others rescaled: base
+// 0.25/0.20/0.20/0.10/0.15 ÷ 0.90) until it has at least
+// TECHNOLOGICAL_FULL_WEIGHT_MIN_INDICATORS indicators. v2.3 halved it when only
+// screen_time was left. v2.4 (2026-12-23) added ai_nervousness and kept the
+// weight: that indicator is an online-panel opinion survey (±3.5–5 points) and
+// NO, CH and AE have only screen_time. With a third sourced indicator, restore
+// 0.25/0.20/0.20/0.20/0.15. Keep ui/tokens.ts in sync; check:regressions fails
+// when the weights and the indicator count disagree.
+export const TECHNOLOGICAL_FULL_WEIGHT_MIN_INDICATORS = 3;
+
 export const DEFAULT_META_WEIGHTS: Record<MetaIndex, number> = {
   economic: 0.28,
   social: 0.22,

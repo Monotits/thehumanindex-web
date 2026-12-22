@@ -130,12 +130,12 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-technological-stress',
     title: 'Countries with the highest technological stress',
     description:
-      'Where people spend the most time online each day (DataReportal 2025). The technological meta-index, at half weight while it rests on one indicator.',
-    subhead: 'Technological meta-index — daily time online.',
+      'Where daily time online and unease about AI add up to the most pressure. The technological meta-index, at half weight in the composite: DataReportal 2025 and Ipsos AI Monitor 2026.',
+    subhead: 'Technological meta-index — time online and nervousness about AI.',
     source: { kind: 'meta', meta_index: 'technological' },
     direction: 'most',
     editorial:
-      'Since November 2026 the technological meta-index rests on a single indicator — average daily time online among internet users — and counts at half weight until a second citable measure exists. Read it as digital saturation, not as AI or automation exposure.',
+      'The technological meta-index averages two indicators: daily time online among internet users, and the share of online adults who say AI products and services make them nervous. Norway, Switzerland and the UAE have no AI value, so they are ranked on time online alone. The domain counts at half weight in the composite until it has at least three indicators. Read it as digital saturation and unease, not as automation exposure.',
   },
   // ── Evergreen search rankings (added 2026-11-12) ──
   // Each answers a question people already search for, from an indicator we

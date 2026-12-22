@@ -60,7 +60,7 @@ function weightRationale(meta: string): string {
     case 'mental':
       return 'Population-level mental load — depression, anxiety, suicide, daily stress — measured separately from economic stress.';
     case 'technological':
-      return 'Base weight 20%, temporarily halved: since v2.3 it rests on a single sourced indicator (screen time). Restored once a second citable measure exists.';
+      return 'Time spent online and unease about AI. Base weight 20%, halved until the domain has at least three sourced indicators: it has two, and both come from online surveys.';
     case 'environmental':
       return 'Accumulates over decades; lowest base weight (15%) because year-on-year movement is slow.';
     default:
@@ -147,10 +147,10 @@ export default function MethodologyPage() {
           The composite is a weighted average of the five meta-indexes. The
           weights below were chosen to reflect how immediately each domain
           shows up in daily life — economic stress hits first, environmental
-          stress accumulates last. Base weights are 25/20/20/20/15; since v2.3
-          the technological domain counts at half weight while it has only one
-          sourced indicator, and the other four are rescaled to keep the total
-          at 100%.
+          stress accumulates last. Base weights are 25/20/20/20/15. The
+          technological domain counts at half weight until it has at least three
+          sourced indicators (<a href="#technological" className="underline underline-offset-2">why</a>),
+          and the other four are rescaled to keep the total at 100%.
         </p>
 
         <div className="rounded-lg border border-border bg-background-alt/30 p-6 mb-6">
@@ -191,6 +191,34 @@ export default function MethodologyPage() {
               </tr>
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* ── TECHNOLOGICAL DOMAIN ── */}
+      <section id="technological" className="max-w-prose-wide mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">
+        <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-4">
+          What the technological domain measures
+        </h2>
+        <div className="prose prose-thi">
+          <ul>
+            <li><strong>Daily time online</strong>: average hours per day among internet users aged 16 and over (DataReportal Digital 2025). 3 hours scores 0, 10 hours scores 100.</li>
+            <li><strong>Nervousness about AI</strong>: share of online adults who agree that products and services using artificial intelligence make them nervous (<a href="https://www.ipsos.com/sites/default/files/ct/news/documents/2026-06/Ipsos-AI-Monitor-2026.pdf" target="_blank" rel="noopener noreferrer">Ipsos AI Monitor 2026</a>, March–April 2026). 20% scores 0, 80% scores 100.</li>
+          </ul>
+          <p>
+            More nervousness counts as more stress because the question asks people directly how the technology
+            makes them feel. We do not count internet access or AI adoption as stress.
+          </p>
+          <p>
+            The domain counts at half its base weight ({Math.round(META_WEIGHT.technological * 100)}% of the composite after rescaling)
+            until it has at least three indicators. Version 2.4 added the second one and left the weight unchanged, because of the limits below.
+          </p>
+          <p>Known limits:</p>
+          <ul>
+            <li>Ipsos did not survey Norway, Switzerland or the UAE in 2026. Their technological score rests on time online alone.</li>
+            <li>Ipsos says its samples in Brazil, India, Israel, Mexico, Singapore, South Africa and Türkiye are more urban, educated or affluent than the population. The margin of error is about 3.5 to 5 points per country.</li>
+            <li>Nervousness runs high in English-speaking countries. Part of that may be how people answer surveys rather than how much pressure they are under.</li>
+            <li>Neither indicator measures jobs lost to automation, online fraud or problematic device use.</li>
+          </ul>
         </div>
       </section>
 

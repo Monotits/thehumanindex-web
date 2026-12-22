@@ -14,6 +14,7 @@ type Cadence = { kind: 'annual'; usually?: string } | { kind: 'semiannual'; usua
 const CADENCE: Record<string, Cadence> = {
   burnout: { kind: 'annual', usually: 'April–June' },               // Gallup State of the Global Workplace
   screen_time: { kind: 'irregular', note: 'metric discontinued after Digital 2025 (GWI method change); last comparable edition in use' },
+  ai_nervousness: { kind: 'annual', usually: 'June' },              // Ipsos AI Monitor
   gov_debt_pct_gdp: { kind: 'semiannual', usually: 'April & October' }, // IMF WEO
   temperature_anomaly: { kind: 'annual', usually: 'January' },      // Berkeley Earth
   divorce_rate: { kind: 'irregular', note: 'compiled from national statistics offices, latest year per country' },

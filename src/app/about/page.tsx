@@ -82,7 +82,7 @@ export default function AboutPage() {
             <li>
               Aggregate indicators from official statistics and published
               surveys — World Bank, Eurostat, OECD, IMF, ERA5/Copernicus, IHME,
-              Gallup, World Happiness Report, EVS/WVS, DataReportal, WRI.
+              Gallup, World Happiness Report, EVS/WVS, DataReportal, Ipsos, WRI.
               The pipeline checks daily; each source publishes on its
               own cadence (some daily, some quarterly, some annual).
             </li>

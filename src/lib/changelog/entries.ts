@@ -15,9 +15,17 @@ export interface ChangeEntry {
   effect?: string;       // what moved, if anything
 }
 
-export const CURRENT_METHOD_VERSION = '2.3';
+export const CURRENT_METHOD_VERSION = '2.4';
 
 export const CHANGELOG: ChangeEntry[] = [
+  {
+    date: '2026-12-23', version: '2.4', kind: 'methodology',
+    title: 'AI nervousness added to Technological; weight unchanged',
+    detail:
+      'New indicator: nervousness about AI, the share of online adults who agree that products and services using artificial intelligence make them nervous (Ipsos AI Monitor 2026, p. 15; 22 of 25 countries; 20% scores 0, 80% scores 100). The Technological domain now averages it with daily time online. ' +
+      'The domain weights do not change: economic 28%, social 22%, mental 22%, technological 11%, environmental 17%. We had said Technological would return to its base weight with a second citable measure. We raised that bar to three indicators, because this one is an online opinion survey with a margin of error of about 3.5 to 5 points per country, and Norway, Switzerland and the UAE were not surveyed, so their technological score still rests on time online alone.',
+    effect: 'Composite now uses 30 indicators. Expected from the scores live on 23 December: Brazil 38.7 → 35.8 (4th to 10th), Israel 32.6 → 30.1, South Africa 53.8 → 51.6, Argentina 43.1 → 40.9, Australia 30.8 → 32.7, Canada 34.4 → 36.3, United States 36.3 → 37.5, Türkiye 43.6 → 42.9. Poland moves from the moderate to the low band (25.6 → 24.5). Norway, Switzerland and the UAE do not change. The structural index has no technological domain and is not affected.',
+  },
   {
     date: '2026-12-23', version: '2.3', kind: 'fix',
     title: 'Structural index: country rankings withdrawn, time series kept',

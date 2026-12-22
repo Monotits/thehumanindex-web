@@ -10,7 +10,7 @@
  * adapters or the migrations, or when a hardcoded count reappears in src.
  */
 
-/** Indicators with active = true in the `indicators` table (migration 034 on). */
+/** Indicators with active = true in the `indicators` table (migration 038 on). */
 export const ACTIVE_INDICATOR_IDS = [
   // Economic
   'unemployment_rate',
@@ -40,6 +40,7 @@ export const ACTIVE_INDICATOR_IDS = [
   'life_satisfaction',
   // Technological
   'screen_time',
+  'ai_nervousness',
   // Environmental
   'temperature_anomaly',
   'water_stress',
@@ -81,6 +82,7 @@ export const DATA_PUBLISHERS = [
   'World Happiness Report',
   'EVS / WVS',
   'DataReportal',
+  'Ipsos',
   'WRI Aqueduct',
   'UN Demographic Yearbook',
   // Live layer
