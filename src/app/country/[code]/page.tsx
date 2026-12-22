@@ -39,6 +39,9 @@ import {
   type MetaIndex,
 } from '@/lib/ui/tokens';
 import { getActiveLocale } from '@/lib/ui/locale';
+import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { catalogSourceLabel } from '@/lib/ui/sourceLabel';
+import { INDICATOR_COUNT } from '@/lib/siteFacts';
 
 // ISR: content is English-only (getActiveLocale() is pinned), so nothing here
 // depends on the request. Cached pages answer crawlers in ~100ms instead of 1.5-2s.
@@ -181,7 +184,8 @@ async function loadCountryDetail(
     indicatorValues.set(row.indicator_id, row);
   }
 
-  // Latest Pulse for this country (locale-aware)
+  // Latest Pulse for this country (locale-aware). Several weeks can
+  // share one publish date, so take a few and pick the newest covered week.
   let pulseRes = await sb
     .from('commentary')
     .select('slug, title, body_markdown, published_at')
@@ -189,11 +193,10 @@ async function loadCountryDetail(
     .eq('country_code', upper)
     .eq('locale', locale)
     .order('published_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(12);
 
   let pulseFallbackUsed = false;
-  if (!pulseRes.data && locale !== 'en') {
+  if (!pulseRes.data?.length && locale !== 'en') {
     pulseFallbackUsed = true;
     pulseRes = await sb
       .from('commentary')
@@ -202,8 +205,7 @@ async function loadCountryDetail(
       .eq('country_code', upper)
       .eq('locale', 'en')
       .order('published_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(12);
   }
 
   // Composite history (last 90 days) — used for both the hero sparkline
@@ -224,7 +226,7 @@ async function loadCountryDetail(
     metaValues,
     indicators,
     indicatorValues,
-    latestPulse: (pulseRes.data as PulsePreview | null) ?? null,
+    latestPulse: dedupePulses((pulseRes.data ?? []) as PulsePreview[])[0] ?? null,
     pulseFallbackUsed,
     compositeHistory,
     compositeHistoryPoints,
@@ -261,8 +263,8 @@ export async function generateMetadata({
   const pageUrl = `https://thehumanindex.org/country/${upper.toLowerCase()}`;
   const year = new Date().getUTCFullYear();
   const description = rankLine
-    ? `${name} scores ${rankLine.score.toFixed(1)}/100 on The Human Index (${bandFor(rankLine.score)}), the ${ordinal(rankLine.rank)} most stressed of ${rankLine.n} countries. Breakdown across 5 domains and 29 indicators, every value sourced.`
-    : `Civilizational stress composite, 5-meta-index breakdown, and 29-indicator detail for ${name}. Every number sourced.`;
+    ? `${name} scores ${rankLine.score.toFixed(1)}/100 on The Human Index (${bandFor(rankLine.score)}), the ${ordinal(rankLine.rank)} most stressed of ${rankLine.n} countries. Breakdown across 5 domains and ${INDICATOR_COUNT} indicators, every value sourced.`
+    : `Civilizational stress composite, 5-meta-index breakdown, and ${INDICATOR_COUNT}-indicator detail for ${name}. Every number sourced.`;
 
   return {
     title: rankLine
@@ -373,7 +375,15 @@ export default async function CountryDetailPage({
   const band = bandFor(composite);
   // Trend arrow ignores days before the latest methodology change (a method
   // change is not a change in conditions); the chart still shows them.
-  const trend = trendSummary(afterBreak(compositeHistory, latestMethodologyChange()));
+  const methodChange = latestMethodologyChange();
+  const trend = trendSummary(afterBreak(compositeHistory, methodChange));
+  const windowStart = new Date(new Date(computedAt ?? 0).getTime() - 89 * 86_400_000).toISOString().slice(0, 10);
+  const trendWindow = methodChange && methodChange >= windowStart
+    ? `Change since the ${new Date(`${methodChange}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} methodology update`
+    : '90-day change';
+  const trendDelta = Math.abs(trend.delta) < 0.05
+    ? 'no change'
+    : `${trend.delta > 0 ? '+' : '−'}${Math.abs(trend.delta).toFixed(1)}`;
 
   // ── Key facts (answer-first, quotable; generated from the published numbers) ──
   const facts: Fact[] = [];
@@ -412,7 +422,7 @@ export default async function CountryDetailPage({
     }
     facts.push({
       q: `How is ${country.name}'s score calculated?`,
-      a: `Up to 29 indicators from sources such as the World Bank, Eurostat, OECD, IMF, IHME and Gallup are normalized to a 0–100 stress scale and averaged into five domains, weighted economic 28%, social 22%, mental 22%, technological 11% and environmental 17% (methodology v${CURRENT_METHOD_VERSION}).`,
+      a: `Up to ${INDICATOR_COUNT} indicators from sources such as the World Bank, Eurostat, OECD, IMF, IHME and Gallup are normalized to a 0–100 stress scale and averaged into five domains, weighted ${META_INDEXES.map(m => `${META_LABELS[m].toLowerCase()} ${Math.round(META_WEIGHT[m] * 100)}%`).join(', ')} (methodology v${CURRENT_METHOD_VERSION}).`,
     });
   }
 
@@ -508,6 +518,7 @@ export default async function CountryDetailPage({
                       />
                       <span
                         className="text-xs font-mono tabular-nums"
+                        title={`${trendWindow}: ${trendDelta}`}
                         style={{
                           color:
                             trend.direction === 'up'
@@ -517,19 +528,18 @@ export default async function CountryDetailPage({
                                 : 'var(--foreground-subtle)',
                         }}
                       >
-                        {trend.direction === 'up' && '▲'}
-                        {trend.direction === 'down' && '▼'}
-                        {trend.direction === 'flat' && '◆'}{' '}
-                        {trend.delta > 0 ? '+' : ''}
-                        {trend.delta.toFixed(1)}
+                        <span className="sr-only">{trendWindow}: </span>
+                        <span aria-hidden="true">
+                          {trend.direction === 'up' ? '▲' : trend.direction === 'down' ? '▼' : '◆'}{' '}
+                        </span>
+                        {trendDelta}
                       </span>
                     </span>
                   )}
                 </div>
                 <div className="mt-2 text-xs text-foreground-subtle">
-                  90-day trend{trend.direction !== 'flat'
-                    ? ` · ${trend.direction === 'up' ? 'stress rising' : 'stress easing'}`
-                    : ''}
+                  {trendWindow} ·{' '}
+                  {trend.direction === 'up' ? 'stress rising' : trend.direction === 'down' ? 'stress easing' : 'steady'}
                 </div>
               </div>
               <div>
@@ -678,12 +688,8 @@ export default async function CountryDetailPage({
             className="group block rounded-lg border border-border bg-background-alt/30 hover:bg-background-alt p-7 transition-colors max-w-3xl"
           >
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-foreground-subtle mb-3">
-              <time dateTime={latestPulse.published_at} className="tabular-nums">
-                {new Date(latestPulse.published_at).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
+              <time dateTime={pulseSortDate(latestPulse)} className="tabular-nums">
+                {pulseDateLabel(latestPulse)}
               </time>
             </div>
             <h3 className="font-serif text-2xl font-semibold leading-snug mb-3 text-balance group-hover:underline decoration-foreground-subtle/40 underline-offset-2">
@@ -757,14 +763,14 @@ export default async function CountryDetailPage({
             <h3 className="text-sm font-medium uppercase tracking-wider text-foreground-muted mb-3">Download</h3>
             <ul className="space-y-2 text-sm">
               <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href={`/api/export?dataset=scores&country=${country.code.toLowerCase()}`}>Latest scores (CSV)</a> <span className="text-foreground-subtle">· composite, domains, Live · CC BY-NC 4.0</span></li>
-              <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href={`/api/export?dataset=historical&country=${country.code.toLowerCase()}`}>Historical index 2000– (CSV)</a> <span className="text-foreground-subtle">· annual · CC BY-NC 4.0</span></li>
+              <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href={`/api/export?dataset=historical&country=${country.code.toLowerCase()}`}>Historical index, 2000 to present (CSV)</a> <span className="text-foreground-subtle">· annual · CC BY-NC 4.0</span></li>
               <li><a className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground" href={`/api/export?dataset=worldbank&country=${country.code.toLowerCase()}`}>World Bank inputs (CSV)</a> <span className="text-foreground-subtle">· raw annual values · World Bank, CC BY 4.0</span></li>
             </ul>
             <h3 className="text-sm font-medium uppercase tracking-wider text-foreground-muted mt-6 mb-2">Embed</h3>
             <pre className="whitespace-pre-wrap break-all text-xs font-mono bg-background rounded-md border border-border p-3 select-all">{`<iframe src="https://thehumanindex.org/embed/country/${country.code.toLowerCase()}" width="100%" height="230" style="border:0" loading="lazy" title="${country.name} — The Human Index"></iframe>`}</pre>
             <p className="mt-1 text-xs text-foreground-subtle">Add <code>?theme=dark</code> for dark backgrounds.</p>
             <p className="mt-4 text-xs text-foreground-subtle text-pretty">
-              Values from proprietary reference sources (e.g. Gallup, Edelman, DataReportal) are shown on this page with links to the
+              Values from proprietary reference sources (e.g. Gallup, DataReportal) are shown on this page with links to the
               publisher but are not redistributed in bulk. <Link href="/dataset" className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground">All datasets</Link>
             </p>
           </div>
@@ -836,7 +842,7 @@ function IndicatorRowItem({
   // Attribute the value to the source it actually came from. The catalog's
   // source_org is only the fallback (static seeds, or pre-028 rows).
   const adapter = adapterMeta(value?.primary_adapter);
-  const sourceName = adapter?.displayName ?? indicator.source_org;
+  const sourceName = adapter?.displayName ?? catalogSourceLabel(indicator.source_org, indicator.source_url);
   const sourceHref = adapter?.displayName ? adapter.url : indicator.source_url;
   const scoreNote =
     freshness === 'very_stale'

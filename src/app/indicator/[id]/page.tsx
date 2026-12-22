@@ -19,6 +19,9 @@ import { INDICATOR_TO_WB_CODE } from '@/lib/indicators/sources/worldBank';
 import { keyStats, nameList, spreadPhrase, statsSummary } from '@/lib/indicators/keyStats';
 import { rawPhrase } from '@/lib/compare/derive';
 import { bandFor, freshnessFor, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
+import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { catalogSourceLabel } from '@/lib/ui/sourceLabel';
+import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
 
@@ -60,7 +63,7 @@ interface PulsePreview {
   published_at: string;
 }
 
-// ── Static params (prerender all 29 indicators) ────────────────────
+// ── Static params (prerender every active indicator) ────────────────────
 
 export async function generateStaticParams() {
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -97,7 +100,7 @@ export async function generateMetadata({
   const title = `${data.name} by country: ${new Date().getUTCFullYear()} ranking`;
   const description =
     data.description ??
-    `Live ranking of ${data.name.toLowerCase()} across 25 tracked countries. ${data.source_org ? `Sourced from ${data.source_org}.` : ''} Re-checked daily; source publishes on its own cadence.`;
+    `Live ranking of ${data.name.toLowerCase()} across ${COUNTRY_COUNT} tracked countries. ${data.source_org ? `Sourced from ${data.source_org}.` : ''} Re-checked daily; source publishes on its own cadence.`;
 
   return {
     title,
@@ -250,13 +253,13 @@ async function loadIndicator(id: string) {
   if (tokens.length > 0) {
     const nameRegex = new RegExp(tokens.join('|'), 'i');
     related = (
-      (pulsesRes.data ?? []) as Array<{
+      dedupePulses((pulsesRes.data ?? []) as Array<{
         slug: string;
         title: string;
         country_code: string;
         published_at: string;
         body_markdown: string | null;
-      }>
+      }>)
     )
       .filter((p) => nameRegex.test(p.title) || (p.body_markdown && nameRegex.test(p.body_markdown)))
       .slice(0, 4)
@@ -387,7 +390,7 @@ export default async function IndicatorPage({
             <ShareButton
               url={`/indicator/${indicator.id}`}
               title={`${indicator.name} by country — The Human Index`}
-              text={indicator.description ?? `${indicator.name} across 25 tracked countries`}
+              text={indicator.description ?? `${indicator.name} across ${COUNTRY_COUNT} tracked countries`}
               surface="indicator_detail"
               variant="full"
             />
@@ -701,14 +704,10 @@ export default async function IndicatorPage({
                     </h3>
                   </div>
                   <time
-                    dateTime={r.published_at}
+                    dateTime={pulseSortDate(r)}
                     className="text-xs text-foreground-subtle tabular-nums shrink-0"
                   >
-                    {new Date(r.published_at).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
+                    {pulseDateLabel(r)}
                   </time>
                 </Link>
               </li>
@@ -728,7 +727,7 @@ export default async function IndicatorPage({
               {indicator.source_org && (
                 <div className="mb-3">
                   <SourceAttribution
-                    source={indicator.source_org}
+                    source={catalogSourceLabel(indicator.source_org, indicator.source_url)!}
                     href={indicator.source_url ?? undefined}
                     referenceDate={values[0]?.reference_date ?? null}
                     freshness={freshnessFor(values[0]?.reference_date ?? null)}
