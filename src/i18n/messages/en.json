@@ -42,7 +42,7 @@
     "license": "Data CC BY-NC 4.0. Code MIT.",
     "newsletter": {
       "heading": "Weekly brief",
-      "body": "The stress signals that moved this week, every Sunday.",
+      "body": "The stress signals that moved, once a week.",
       "placeholder": "you@example.com",
       "cta": "Subscribe"
     }
@@ -89,7 +89,7 @@
     "newsletter": {
       "kicker": "Weekly stress brief",
       "headline": "Five minutes a week. Every social, economic, and technological stress signal worth knowing.",
-      "body": "One email every Sunday. The data, the movements, the framing — distilled.",
+      "body": "One email a week. The data, the movements, the framing — distilled.",
       "fineprint": "No spam. Unsubscribe in one click.",
       "cta": "Subscribe"
     }

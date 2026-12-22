@@ -353,7 +353,7 @@ export default function HomeSignal({ score, pulse, keyStat, trendHistory }: Prop
           <div style={{ background: theme.surface, border: `1px solid ${theme.surfaceBorder}`, borderRadius: 10, padding: 32, textAlign: 'center' }}>
             <div style={{ fontSize: 18, fontWeight: 300, color: '#fff', marginBottom: 8 }}>Stay informed. Every week.</div>
             <p style={{ fontSize: 13, color: theme.textSecondary, margin: '0 0 20px' }}>
-              Composite score, top movers, and analysis — delivered every Monday.
+              Composite score, top movers, and analysis — delivered weekly.
             </p>
             <div style={{ maxWidth: 340, margin: '0 auto' }}>
               <SubscribeForm />

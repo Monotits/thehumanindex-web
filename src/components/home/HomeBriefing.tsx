@@ -311,7 +311,7 @@ export default function HomeBriefing({ score, pulse, keyStat, trendHistory }: Pr
           <div style={{ background: theme.surface, border: `1px solid ${theme.surfaceBorder}`, borderRadius: 10, padding: 32 }}>
             <h3 style={{ fontSize: 20, fontWeight: 400, margin: '0 0 8px' }}>Weekly Briefing</h3>
             <p style={{ fontSize: 14, color: theme.textSecondary, margin: '0 0 20px', fontFamily: theme.fontBody, lineHeight: 1.6 }}>
-              Composite score, top movers, and analysis — delivered every Monday.
+              Composite score, top movers, and analysis — delivered weekly.
             </p>
             <SubscribeForm />
           </div>

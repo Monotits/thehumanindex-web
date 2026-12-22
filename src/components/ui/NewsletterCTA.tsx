@@ -73,7 +73,7 @@ export function NewsletterCTA({ variant = 'hero', className }: NewsletterCTAProp
             Five minutes a week. Every social, economic, and technological stress signal worth knowing.
           </h2>
           <p className="mt-4 text-sm sm:text-base text-foreground-muted text-pretty">
-            One email every Sunday. The data, the movements, the framing — distilled.
+            One email a week. The data, the movements, the framing — distilled.
           </p>
 
           <Form
@@ -109,7 +109,7 @@ export function NewsletterCTA({ variant = 'hero', className }: NewsletterCTAProp
               Get the weekly stress brief
             </h3>
             <p className="text-sm text-foreground-muted leading-relaxed">
-              Each Sunday: the indicators that moved, what to make of them, and which countries to watch.
+              Once a week: the indicators that moved, what to make of them, and which countries to watch.
             </p>
           </div>
           <Form
@@ -134,7 +134,7 @@ export function NewsletterCTA({ variant = 'hero', className }: NewsletterCTAProp
         Weekly brief
       </h3>
       <p className="text-xs text-foreground-muted mb-3 leading-relaxed">
-        The stress signals that moved this week, every Sunday.
+        The stress signals that moved, once a week.
       </p>
       <Form
         email={email}

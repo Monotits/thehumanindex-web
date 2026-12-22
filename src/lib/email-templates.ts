@@ -94,14 +94,14 @@ The Human Index — ${BASE_URL}`;
 export function welcomeEmail(unsubscribeUrl: string) {
   return wrap({
     subject: 'Welcome to The Human Index',
-    preheader: 'Your first Weekly Stress Brief lands this Sunday.',
+    preheader: 'Your first Weekly Stress Brief is on its way.',
     body: `
       <h1 style="font-family:Georgia,serif;font-size:28px;font-weight:600;line-height:1.2;margin:0 0 16px;color:#1A1A1A;">
         Welcome to The Human Index.
       </h1>
       <p style="margin:0 0 16px;">
         You're now subscribed to the <strong>Weekly Stress Brief</strong> — a short
-        Sunday-morning dispatch on what the world's stress signals are doing.
+        weekly dispatch on what the world's stress signals are doing.
       </p>
       <p style="margin:0 0 16px;">
         Every brief includes:
@@ -113,7 +113,7 @@ export function welcomeEmail(unsubscribeUrl: string) {
         <li style="margin:0;"><strong>One piece of long-form analysis</strong> — the Pulse most worth reading.</li>
       </ul>
       <p style="margin:0 0 16px;">
-        Five minutes. Every Sunday. No fluff.
+        Five minutes. Once a week. No fluff.
       </p>
       <p style="margin:24px 0 0;">
         <a href="${BASE_URL}" style="display:inline-block;background:#1F2937;color:#FAFAF8;padding:12px 24px;text-decoration:none;font-family:'Helvetica Neue',Arial,sans-serif;font-size:14px;font-weight:500;border-radius:6px;">
@@ -121,13 +121,13 @@ export function welcomeEmail(unsubscribeUrl: string) {
         </a>
       </p>
       <p style="margin:32px 0 0;color:#595956;font-size:14px;">
-        The first brief lands the coming Sunday. In the meantime, the live data
+        Your first brief arrives with the next weekly edition. In the meantime, the live data
         is always at <a href="${BASE_URL}" style="color:#1F4F8A;">thehumanindex.org</a>.
       </p>
     `,
     plainText: `Welcome to The Human Index.
 
-You're now subscribed to the Weekly Stress Brief — a short Sunday-morning dispatch on what the world's stress signals are doing.
+You're now subscribed to the Weekly Stress Brief — a short weekly dispatch on what the world's stress signals are doing.
 
 Every brief includes:
 - The week's biggest mover (the indicator that shifted the most).
@@ -135,9 +135,9 @@ Every brief includes:
 - Labor signals (corporate layoff announcements from SEC filings, WARN notices and news).
 - One piece of long-form analysis (the Pulse most worth reading).
 
-Five minutes. Every Sunday. No fluff.
+Five minutes. Once a week. No fluff.
 
-The first brief lands the coming Sunday.
+Your first brief arrives with the next weekly edition.
 In the meantime: ${BASE_URL}
 `,
     unsubscribeUrl,

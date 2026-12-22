@@ -38,11 +38,11 @@
     "contact": "İletişim",
     "poweredBy": "Veri kaynakları",
     "cronCadence": "12 saatte bir yenileniyor",
-    "indicatorCount": "25 ülke · 31 indikatör",
+    "indicatorCount": "25 ülke · 29 indikatör",
     "license": "Veri CC BY-NC 4.0. Kod MIT.",
     "newsletter": {
       "heading": "Haftalık bülten",
-      "body": "Bu hafta hareket eden stres sinyalleri, her pazar.",
+      "body": "Hareket eden stres sinyalleri, haftada bir.",
       "placeholder": "siz@ornek.com",
       "cta": "Abone ol"
     }
@@ -89,7 +89,7 @@
     "newsletter": {
       "kicker": "Haftalık stres bülteni",
       "headline": "Haftada beş dakika. Bilmeye değer her sosyal, ekonomik ve teknolojik stres sinyali.",
-      "body": "Her pazar tek bir e-posta. Veri, hareketler, çerçeveleme — özetlenmiş halde.",
+      "body": "Haftada tek bir e-posta. Veri, hareketler, çerçeveleme — özetlenmiş halde.",
       "fineprint": "Spam yok. Tek tıklamayla aboneliği iptal et.",
       "cta": "Abone ol"
     }

@@ -224,7 +224,7 @@ export default function HomeTerminal({ score, pulse, keyStat }: Props) {
 
           <div style={{ background: theme.surface, border: `1px solid ${theme.surfaceBorder}`, borderRadius: 10, padding: 32, textAlign: 'center' }}>
             <div style={{ fontSize: 20, fontWeight: 300, color: '#fff', marginBottom: 8 }}>Stay informed. Every week.</div>
-            <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 20 }}>Composite score and analysis delivered every Monday.</div>
+            <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 20 }}>Composite score and analysis delivered weekly.</div>
             <div style={{ maxWidth: 340, margin: '0 auto' }}>
               <SubscribeForm />
             </div>
