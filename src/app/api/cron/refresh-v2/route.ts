@@ -356,7 +356,8 @@ export async function GET(request: Request) {
       revalidatePath('/transparency');
       revalidatePath('/country/[code]', 'page');
       revalidatePath('/compare');
-      revalidatePath('/compare/[pair]', 'page');
+      // /compare/[pair] is revalidated once a day by the live cron (08:00), which runs after this one:
+      // doing it here too made every pair render twice a day (Active CPU budget).
       revalidatePath('/topics/[slug]', 'page');
       revalidatePath('/quiz');
       revalidatePath('/indicator/[id]', 'page');
@@ -364,7 +365,7 @@ export async function GET(request: Request) {
       revalidatePath('/llms-full.txt');
       // Previously done by the legacy v1 cron (removed from vercel.json):
       revalidatePath('/pulse');
-      revalidatePath('/pulse/[slug]', 'page');
+      // Published Pulse articles do not change: no daily re-render of the whole archive.
       revalidatePath('/research');
       revalidatePath('/layoffs');
       revalidatePath('/glossary');
