@@ -26,6 +26,8 @@ const files = [
   'src/lib/indicators/sources/era5Temperature.ts',
   'src/lib/indicators/sources/oecdHousing.ts',
   'src/lib/indicators/sources/referenceSeed.ts',
+  'src/lib/history/snapshot.ts',
+  'src/lib/history/structuralPipeline.ts',
 ];
 try {
   try {
@@ -181,6 +183,64 @@ try {
   ]);
   assert.deepEqual(split.active.map(r => r.source), ['v2:worldBank', 'live:gdacs']);
   assert.deepEqual(split.retired.map(r => r.source), ['ACLED', 'v2:imf']);
+
+  {
+  // 9. Structural index: universe, coverage gate, composition, ranking
+  const lib = (f) => require(path.join(out, `src/lib/history/${f}.js`));
+  const { passesCoverage, DOMAIN_INPUTS, HSI_INPUTS_TOTAL } = lib('coverage');
+  const { ECONOMIES, STRUCTURAL_ONLY, FULL_INDEX_CODES, economyFor } = lib('universe');
+  const { INDICATOR_TO_WB_CODE } = require(path.join(out, 'src/lib/indicators/sources/worldBank.js'));
+  assert.equal(Object.keys(INDICATOR_TO_WB_CODE).length, HSI_INPUTS_TOTAL);
+  assert.equal(Object.values(DOMAIN_INPUTS).reduce((a, b) => a + b, 0), HSI_INPUTS_TOTAL);
+  assert.equal(new Set(ECONOMIES.map((e) => e.iso2)).size, ECONOMIES.length);
+  assert.equal(STRUCTURAL_ONLY.length + FULL_INDEX_CODES.size, ECONOMIES.length); // all full-index countries are in the list
+  // Every structural-only economy is registered by the migration (FK of historical_*), no full-index one is
+  const sql = require('node:fs').readFileSync(path.join(root, 'supabase/migrations/037_structural_universe.sql'), 'utf8');
+  const listed = new Set([...sql.matchAll(/^  \('([A-Z]{2})'/gm)].map((x) => x[1]));
+  assert.deepEqual([...listed].sort(), STRUCTURAL_ONLY.map((e) => e.iso2).sort());
+
+  const cov = (economic, social, mental, environmental) => ({
+    economic: { value: 1, with_data: economic }, social: { value: 1, with_data: social },
+    mental: { value: 1, with_data: mental }, environmental: { value: 1, with_data: environmental },
+  });
+  assert.equal(passesCoverage(cov(6, 3, 4, 3)), true);
+  assert.equal(passesCoverage(cov(5, 2, 3, 2)), true);   // 12, every domain ≥ half
+  assert.equal(passesCoverage(cov(4, 2, 3, 2)), false);  // 11
+  assert.equal(passesCoverage(cov(6, 3, 1, 3)), false);  // 13, but mental rests on 1 of 4
+  assert.equal(passesCoverage(cov(6, 1, 4, 3)), false);  // social rests on 1 of 3
+  assert.equal(passesCoverage({}), false);
+
+  const DOMAIN_OF = {
+    unemployment_rate: 'economic', youth_unemployment_rate: 'economic', gini_index: 'economic', inflation_rate: 'economic', gdp_growth_rate: 'economic', age_dependency_ratio: 'economic',
+    fertility_rate: 'social', adolescent_fertility_rate: 'social', homicide_rate: 'social',
+    suicide_rate: 'mental', life_expectancy: 'mental', mortality_rate_under5: 'mental', alcohol_consumption_per_capita: 'mental',
+    air_pollution: 'environmental', co2_per_capita: 'environmental', renewable_energy_pct: 'environmental',
+  };
+  const reg = Object.entries(DOMAIN_OF).map(([id, meta_index]) => ({ id, meta_index, weight_within_meta: 1, active: true }));
+  const { composeStructural } = lib('structuralPipeline');
+  const VALUE = { economic: 50, social: 20, mental: 30, environmental: 40 };
+  const obs = (cc, ids, year) => ids.map((id) => ({ countryCode: cc, indicatorId: id, year, rawValue: 1, normalizedValue: VALUE[DOMAIN_OF[id]] }));
+  const allIds = Object.keys(DOMAIN_OF);
+  const composed = composeStructural([...obs('KE', allIds, 2015), ...obs('AD', allIds.slice(0, 5), 2015)], reg, ['KE', 'AD'], 2025);
+  const at = (cc, y) => composed.find((s) => s.countryCode === cc && s.year === y);
+  // (50*.28 + 20*.22 + 30*.22 + 40*.17) / .89 = 35.7 — technological absent, weights rescaled
+  assert.equal(at('KE', 2015).composite, 35.7);
+  assert.equal(at('KE', 2020).composite, 35.7);  // carried 5 years
+  assert.equal(at('KE', 2021).composite, null);  // dropped after 5
+  assert.equal(at('KE', 2014).composite, null);  // never back-filled
+  assert.equal(at('AD', 2015).composite, null);  // 5 of 16 inputs → no score
+
+  const { buildSnapshot, contiguousTail, median } = lib('snapshot');
+  const sr = (country_code, year, composite) => ({ country_code, year, composite, meta: cov(6, 3, 4, 3) });
+  assert.equal(buildSnapshot([sr('US', 2025, 30), sr('TR', 2025, 40)]), null); // structural backfill not run → nothing published
+  const snap = buildSnapshot([sr('US', 2026, 31), sr('US', 2025, 30), sr('KE', 2025, 40), sr('GH', 2025, 40), sr('UG', 2025, 35), sr('XX', 2025, 90)]);
+  assert.equal(snap.year, 2025);  // last year BOTH groups have
+  assert.deepEqual(snap.rows.map((r) => [r.iso2, r.rank]), [['GH', 1], ['KE', 1], ['UG', 3], ['US', 4]]);
+  assert.equal(snap.count, 4);
+  assert.equal(median([3, 1, 2, 10]), 2.5);
+  assert.deepEqual(contiguousTail([{ year: 2021, composite: 1 }, { year: 2023, composite: 1 }, { year: 2024, composite: 1 }], 2024).map((p) => p.year), [2023, 2024]);
+  assert.equal(economyFor('ke').iso3, 'KEN');
+  }
 
   console.log('✓ regression checks passed');
 } finally {
