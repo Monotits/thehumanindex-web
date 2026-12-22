@@ -9,6 +9,7 @@ import {
   type StressBand as Band,
 } from '@/lib/ui/tokens';
 import { FAQPageJsonLd } from '@/components/JsonLd';
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export const dynamic = 'force-static';
 
@@ -36,7 +37,7 @@ const CONFIDENCE_TIERS = [
 export const metadata = {
   title: 'Methodology — How the composite is computed',
   description:
-    'How The Human Index turns 29 indicators across 25 countries into a single composite stress score. Sources, normalization, weights, fallback chain, freshness tiers, confidence tiers — all of it.',
+    `How The Human Index turns ${INDICATOR_COUNT} indicators across ${COUNTRY_COUNT} countries into a single composite stress score. Sources, normalization, weights, fallback chain, freshness tiers, confidence tiers — all of it.`,
   alternates: { canonical: 'https://thehumanindex.org/methodology' },
   openGraph: {
     title: 'Methodology — How the composite is computed',
@@ -59,7 +60,7 @@ function weightRationale(meta: string): string {
     case 'technological':
       return 'Base weight 20%, temporarily halved: since v2.3 it rests on a single sourced indicator (screen time). Restored once a second citable measure exists.';
     case 'environmental':
-      return 'Accumulates over decades; weighted lowest only because year-on-year movement is slow.';
+      return 'Accumulates over decades; lowest base weight (15%) because year-on-year movement is slow.';
     default:
       return '';
   }
@@ -124,7 +125,7 @@ export default function MethodologyPage() {
             For every country we track, on every cron run, the system produces:
           </p>
           <ul>
-            <li>A normalized score for each of up to <strong>29 indicators</strong> on a 0–100 stress scale (lower means less stress).</li>
+            <li>A normalized score for each of up to <strong>{INDICATOR_COUNT} indicators</strong> on a 0–100 stress scale (lower means less stress).</li>
             <li>A score for each of <strong>5 meta-indexes</strong>, averaged from its constituent indicators.</li>
             <li>One <strong>composite</strong> score per country, a weighted average of the 5 meta-indexes.</li>
           </ul>
@@ -152,7 +153,7 @@ export default function MethodologyPage() {
 
         <div className="rounded-lg border border-border bg-background-alt/30 p-6 mb-6">
           <code className="block font-mono text-sm text-foreground-muted">
-            composite = 0.28·economic + 0.22·social + 0.22·mental + 0.11·technological + 0.17·environmental
+            composite = {META_INDEXES.map((m) => `${META_WEIGHT[m].toFixed(2)}·${m}`).join(' + ')}
           </code>
         </div>
 
@@ -229,9 +230,9 @@ export default function MethodologyPage() {
         </h2>
         <p className="text-foreground-muted mb-8 leading-relaxed">
           Score bands convert continuous numbers into editorial categories.
-          They are calibrated so that what we have actually been measuring
-          across 25 countries spreads roughly evenly across the lower four
-          bands, with the critical band reserved for genuinely uncommon
+          The thresholds are fixed, not relative: a country&apos;s band depends only
+          on its own score. Most tracked countries currently sit in the lower
+          bands; high and critical are reserved for genuinely uncommon
           situations.
         </p>
 

@@ -2,7 +2,7 @@
  * GET /llms-full.txt — the current numbers in plain text for answer engines
  * (ChatGPT, Perplexity, Claude, Gemini). /llms.txt is the static map; this is
  * the live snapshot: ranking, domain scores, Live signals, indicator sources,
- * methodology version and how to cite. Regenerated hourly and after each cron.
+ * methodology version and how to cite. Regenerated daily and after each cron.
  */
 
 import { createClient } from '@supabase/supabase-js';

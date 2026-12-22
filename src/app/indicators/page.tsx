@@ -3,15 +3,16 @@ import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
 import { META_INDEXES, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export const metadata: Metadata = {
   title: 'Every indicator we track',
   description:
-    'Every indicator we track across 25 countries, grouped by meta-index domain. From housing affordability to inflation to loneliness to temperature anomaly — each links to a full country ranking.',
+    `Every indicator we track across ${COUNTRY_COUNT} countries, grouped by meta-index domain. From housing affordability to inflation to loneliness to temperature anomaly — each links to a full country ranking.`,
   openGraph: {
     title: 'Every indicator we track — The Human Index',
     description:
-      'All 29 indicators across 25 countries, grouped by meta-index domain, each with a full country ranking.',
+      `All ${INDICATOR_COUNT} indicators across ${COUNTRY_COUNT} countries, grouped by meta-index domain, each with a full country ranking.`,
     url: 'https://thehumanindex.org/indicators',
     type: 'website',
     siteName: 'The Human Index',
@@ -68,7 +69,7 @@ export default async function IndicatorsIndexPage() {
             </h1>
             <p className="mt-5 text-base sm:text-lg text-foreground-muted text-pretty max-w-2xl">
               Grouped by the five meta-index domains. Click any indicator to
-              see the live ranking across all 25 tracked countries plus the
+              see the live ranking across all {COUNTRY_COUNT} tracked countries plus the
               12-month global trend.
             </p>
           </div>

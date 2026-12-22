@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { REPORTS, reportTitle } from '@/lib/reports';
+import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
 export const metadata: Metadata = {
   title: 'Monthly reports — State of Human Stress',
-  description: 'Numbered monthly reports on civilizational stress across 25 countries. Each edition is frozen at publication.',
+  description: `Numbered monthly reports on civilizational stress across ${COUNTRY_COUNT} countries. Each edition is frozen at publication.`,
   alternates: { canonical: 'https://thehumanindex.org/reports' },
 };
 

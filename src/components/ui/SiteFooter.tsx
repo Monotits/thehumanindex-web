@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { NewsletterCTA } from './NewsletterCTA';
+import { COUNTRY_COUNT, DATA_PUBLISHERS, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 /**
  * SiteFooter — UI Sprint Plan v1
@@ -14,27 +15,6 @@ import { NewsletterCTA } from './NewsletterCTA';
  *
  * Bottom strip: copyright, license badge, AI crawler-friendly note.
  */
-
-// Source organizations the platform pulls from, in the order they're declared
-// in src/lib/indicators/sources/*. Kept in sync with adapters by hand — if you
-// add or remove a source adapter, update this list too.
-// Live per-source uptime + freshness lives at /transparency.
-const SOURCES = [
-  'World Bank',
-  'Eurostat',
-  'OECD',
-  'IMF',
-  'ERA5 / Copernicus',
-  'IHME GBD',
-  'Gallup',
-  'World Happiness Report',
-  'EVS / WVS',
-  'DataReportal',
-  'WRI Aqueduct',
-  'ECB',
-  'Indeed Hiring Lab',
-  'GDACS',
-];
 
 export function SiteFooter() {
   return (
@@ -66,8 +46,8 @@ export function SiteFooter() {
           <div>
             <h3 className="text-sm font-semibold text-foreground mb-3 font-serif">Data</h3>
             <ul className="space-y-2 text-sm text-foreground-muted">
-              <li><Link href="/countries" className="hover:text-foreground">Countries (25)</Link></li>
-              <li><Link href="/indicators" className="hover:text-foreground">Indicators (31)</Link></li>
+              <li><Link href="/countries" className="hover:text-foreground">Countries ({COUNTRY_COUNT})</Link></li>
+              <li><Link href="/indicators" className="hover:text-foreground">Indicators ({INDICATOR_COUNT})</Link></li>
               <li><Link href="/top-10" className="hover:text-foreground">Country rankings</Link></li>
               <li><Link href="/countries?view=table" className="hover:text-foreground">Sortable table</Link></li>
               <li><Link href="/data-sources" className="hover:text-foreground">Data sources</Link></li>
@@ -128,7 +108,7 @@ export function SiteFooter() {
             </Link>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-foreground-muted">
-            {SOURCES.map(s => (
+            {DATA_PUBLISHERS.map(s => (
               <span key={s}>{s}</span>
             ))}
           </div>
@@ -142,7 +122,7 @@ export function SiteFooter() {
           <div className="flex items-center gap-3">
             <span>Pipeline checks daily</span>
             <span aria-hidden="true">·</span>
-            <span>25 countries · 29 indicators</span>
+            <span>{COUNTRY_COUNT} countries · {INDICATOR_COUNT} indicators</span>
           </div>
         </div>
       </div>

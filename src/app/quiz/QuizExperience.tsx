@@ -14,6 +14,7 @@ import {
   type MetaIndex,
 } from '@/lib/ui/tokens';
 import type { QuizCountry } from './page';
+import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
 // ── Catalog ─────────────────────────────────────────────────────────
 
@@ -268,7 +269,7 @@ function StepCountry({
         Where do you live?
       </h2>
       <p className="text-sm text-foreground-muted mb-6">
-        Pick one of the 25 countries we currently track.
+        Pick one of the {COUNTRY_COUNT} countries we currently track.
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {countries.map((c) => (

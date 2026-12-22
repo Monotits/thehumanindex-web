@@ -3,6 +3,7 @@
 import { anonClient, monthLabel, notFound, parseFormat } from '@/lib/share/kit';
 import { renderListCard } from '@/lib/share/listCard';
 import { loadRanking } from '@/lib/share/rankings';
+import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
 export const runtime = 'edge';
 
@@ -20,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     title: indicator.name.toUpperCase(),
     rows: rows.map(r => ({ flag: r.flag, name: r.name, value: r.display })),
     tone: 'hot',
-    hook: 'See all 25 countries',
+    hook: `See all ${COUNTRY_COUNT} countries`,
     note: `${total} countries · latest published values`,
     path: `/indicator/${id}`.length <= 30 ? `/indicator/${id}` : undefined,
   });

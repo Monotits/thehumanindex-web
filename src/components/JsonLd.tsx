@@ -1,3 +1,4 @@
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
@@ -18,7 +19,7 @@ export function OrganizationJsonLd() {
         url: 'https://thehumanindex.org',
         logo: 'https://thehumanindex.org/logo-icon.svg',
         description:
-          'An open civilizational stress index tracking 25 countries across 29 indicators grouped into five meta-indexes: economic, social, mental, technological, environmental.',
+          `An open civilizational stress index tracking ${COUNTRY_COUNT} countries across ${INDICATOR_COUNT} indicators grouped into five meta-indexes: economic, social, mental, technological, environmental.`,
         sameAs: ['https://www.wikidata.org/wiki/Q141984037', 'https://doi.org/10.5281/zenodo.23912102'],
       }}
     />
@@ -35,7 +36,7 @@ export function WebSiteJsonLd() {
         name: 'The Human Index',
         url: 'https://thehumanindex.org',
         description:
-          'A civilizational stress composite across 25 countries and 29 indicators, grouped into five meta-indexes: economic, social, mental, technological, environmental.',
+          `A civilizational stress composite across ${COUNTRY_COUNT} countries and ${INDICATOR_COUNT} indicators, grouped into five meta-indexes: economic, social, mental, technological, environmental.`,
       }}
     />
   )
@@ -148,7 +149,7 @@ export function DatasetJsonLd() {
         '@type': 'Dataset',
         name: 'The Human Index — Civilizational Stress Dataset',
         description:
-          'Civilizational stress composite across 25 countries and 29 indicators, grouped into five meta-indexes (economic, social, mental, technological, environmental). Sourced from World Bank, Eurostat, OECD, IMF WEO, ERA5 (Copernicus) via World Bank CCKP, IHME GBD, Gallup, World Happiness Report, EVS/WVS, DataReportal, WRI Aqueduct.',
+          `Civilizational stress composite across ${COUNTRY_COUNT} countries and ${INDICATOR_COUNT} indicators, grouped into five meta-indexes (economic, social, mental, technological, environmental). Sourced from World Bank, Eurostat, OECD, IMF WEO, ERA5 (Copernicus) via World Bank CCKP, IHME GBD, Gallup, World Happiness Report, EVS/WVS, DataReportal, WRI Aqueduct.`,
         url: 'https://thehumanindex.org',
         license: 'https://creativecommons.org/licenses/by-nc/4.0/',
         creator: {
@@ -159,7 +160,7 @@ export function DatasetJsonLd() {
         temporalCoverage: '2000/..',
         spatialCoverage: {
           '@type': 'Place',
-          name: 'Global — 25 countries',
+          name: `Global — ${COUNTRY_COUNT} countries`,
         },
         variableMeasured: [
           { '@type': 'PropertyValue', name: 'Composite Stress Index', unitText: 'score 0-100' },

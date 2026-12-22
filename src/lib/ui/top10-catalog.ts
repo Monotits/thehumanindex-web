@@ -11,6 +11,7 @@
  */
 
 import type { MetaIndex } from './tokens';
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export type SortDirection = 'most' | 'least';
 
@@ -41,8 +42,8 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'most-stressed-countries',
     title: 'The 10 most stressed countries in 2026',
     description:
-      'A live ranking of the world\'s most stressed countries by composite civilizational stress score across 5 dimensions and 29 indicators.',
-    subhead: 'Composite stress score across 25 tracked countries.',
+      `A live ranking of the world's most stressed countries by composite civilizational stress score across 5 dimensions and ${INDICATOR_COUNT} indicators.`,
+    subhead: `Composite stress score across ${COUNTRY_COUNT} tracked countries.`,
     source: { kind: 'composite' },
     direction: 'most',
     editorial:
@@ -57,14 +58,14 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     source: { kind: 'composite' },
     direction: 'least',
     editorial:
-      'Low composite stress does not mean problem-free — every country has hot spots. But on the weighted aggregate of 29 indicators, these are the most functional societies right now.',
+      `Low composite stress does not mean problem-free — every country has hot spots. But on the weighted aggregate of ${INDICATOR_COUNT} indicators, these are the most functional societies right now.`,
   },
   {
     slug: 'countries-with-highest-loneliness',
     title: 'Countries with the highest loneliness in 2026',
     description:
-      'Where people report feeling most isolated. Ranking of 25 countries by the share of adults who felt lonely a lot of the previous day (Gallup World Poll 2023).',
-    subhead: 'Population-level loneliness across 25 countries.',
+      `Where people report feeling most isolated. Ranking of ${COUNTRY_COUNT} countries by the share of adults who felt lonely a lot of the previous day (Gallup World Poll 2023).`,
+    subhead: `Population-level loneliness across ${COUNTRY_COUNT} countries.`,
     source: { kind: 'indicator', indicator_id: 'loneliness' },
     direction: 'most',
     editorial:
@@ -74,7 +75,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-housing-crisis',
     title: 'Countries with the worst housing affordability',
     description:
-      'Where housing is most unaffordable relative to local incomes. Ranking of 25 countries by a compiled house-price-to-income estimate (OECD, IMF and national statistics; counts at half weight).',
+      `Where housing is most unaffordable relative to local incomes. Ranking of ${COUNTRY_COUNT} countries by a compiled house-price-to-income estimate (OECD, IMF and national statistics; counts at half weight).`,
     subhead: 'Housing cost vs. local median income.',
     source: { kind: 'indicator', indicator_id: 'housing_affordability' },
     direction: 'most',
@@ -85,7 +86,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-economic-stress',
     title: 'Countries with the highest economic stress',
     description:
-      'Where unemployment, inflation, debt, and housing pressure combine into the worst macroeconomic environment. Live ranking across 25 countries.',
+      `Where unemployment, inflation, debt, and housing pressure combine into the worst macroeconomic environment. Live ranking across ${COUNTRY_COUNT} countries.`,
     subhead: 'Economic meta-index — weighted across 8 indicators.',
     source: { kind: 'meta', meta_index: 'economic' },
     direction: 'most',
@@ -96,7 +97,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'best-countries-for-mental-health',
     title: 'Best countries for mental health in 2026',
     description:
-      'Where population-level mental health holds up best. Live ranking of 25 countries by mental meta-index — lower score = better aggregate wellbeing.',
+      `Where population-level mental health holds up best. Live ranking of ${COUNTRY_COUNT} countries by mental meta-index — lower score = better aggregate wellbeing.`,
     subhead: 'Mental meta-index — depression, anxiety, suicide, life satisfaction.',
     source: { kind: 'meta', meta_index: 'mental' },
     direction: 'least',
@@ -107,7 +108,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-environmental-stress',
     title: 'Countries with the highest environmental stress',
     description:
-      'Where climate, air quality, water stress, and emissions converge worst. Live ranking from 25 tracked countries.',
+      `Where climate, air quality, water stress, and emissions converge worst. Live ranking from ${COUNTRY_COUNT} tracked countries.`,
     subhead: 'Environmental meta-index across 5 indicators.',
     source: { kind: 'meta', meta_index: 'environmental' },
     direction: 'most',
@@ -118,7 +119,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-most-social-unrest',
     title: 'Countries with the most social fragmentation',
     description:
-      'Where social cohesion holds up worst: interpersonal trust, loneliness, homicide, long working hours and family indicators. Ranking of 25 countries on the social meta-index.',
+      `Where social cohesion holds up worst: interpersonal trust, loneliness, homicide, long working hours and family indicators. Ranking of ${COUNTRY_COUNT} countries on the social meta-index.`,
     subhead: 'Social meta-index — trust, loneliness, safety, time, family.',
     source: { kind: 'meta', meta_index: 'social' },
     direction: 'most',
@@ -143,7 +144,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'happiest-countries',
     title: 'The happiest countries in 2026',
     description:
-      'Which countries rate their lives highest? Ranking of 25 countries by average life satisfaction (0–10 Cantril ladder), World Happiness Report 2026.',
+      `Which countries rate their lives highest? Ranking of ${COUNTRY_COUNT} countries by average life satisfaction (0–10 Cantril ladder), World Happiness Report 2026.`,
     subhead: 'Average life evaluation, 0–10, World Happiness Report 2026.',
     source: { kind: 'indicator', indicator_id: 'life_satisfaction' },
     direction: 'least',
@@ -154,8 +155,8 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'unhappiest-countries',
     title: 'The least happy countries in 2026',
     description:
-      'Where people rate their lives lowest. Ranking of 25 countries by average life satisfaction (0–10 Cantril ladder), World Happiness Report 2026.',
-    subhead: 'Lowest average life evaluation among 25 tracked countries.',
+      `Where people rate their lives lowest. Ranking of ${COUNTRY_COUNT} countries by average life satisfaction (0–10 Cantril ladder), World Happiness Report 2026.`,
+    subhead: `Lowest average life evaluation among ${COUNTRY_COUNT} tracked countries.`,
     source: { kind: 'indicator', indicator_id: 'life_satisfaction' },
     direction: 'most',
   },
@@ -163,7 +164,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'most-depressed-countries',
     title: 'Countries with the highest depression rates in 2026',
     description:
-      'Age-standardized prevalence of depressive disorders across 25 countries, from the IHME Global Burden of Disease 2023 study.',
+      `Age-standardized prevalence of depressive disorders across ${COUNTRY_COUNT} countries, from the IHME Global Burden of Disease 2023 study.`,
     subhead: 'Share of the population living with depression (age-standardized).',
     source: { kind: 'indicator', indicator_id: 'depression_prevalence' },
     direction: 'most',
@@ -174,7 +175,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-anxiety',
     title: 'Countries with the highest anxiety rates in 2026',
     description:
-      'Age-standardized prevalence of anxiety disorders across 25 countries, from the IHME Global Burden of Disease 2023 study.',
+      `Age-standardized prevalence of anxiety disorders across ${COUNTRY_COUNT} countries, from the IHME Global Burden of Disease 2023 study.`,
     subhead: 'Share of the population living with an anxiety disorder (age-standardized).',
     source: { kind: 'indicator', indicator_id: 'anxiety_prevalence' },
     direction: 'most',
@@ -183,7 +184,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-suicide-rates',
     title: 'Countries with the highest suicide rates',
     description:
-      'Age-standardized suicide mortality per 100,000 people across 25 countries, World Bank / WHO data. If you are struggling, please contact a local crisis line.',
+      `Age-standardized suicide mortality per 100,000 people across ${COUNTRY_COUNT} countries, World Bank / WHO data. If you are struggling, please contact a local crisis line.`,
     subhead: 'Suicide mortality per 100,000 (age-standardized).',
     source: { kind: 'indicator', indicator_id: 'suicide_rate' },
     direction: 'most',
@@ -194,7 +195,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-worst-air-pollution',
     title: 'Countries with the worst air pollution in 2026',
     description:
-      'Population-weighted PM2.5 exposure across 25 countries (µg/m³), World Bank / IHME GBD 2023. WHO guideline: 5 µg/m³.',
+      `Population-weighted PM2.5 exposure across ${COUNTRY_COUNT} countries (µg/m³), World Bank / IHME GBD 2023. WHO guideline: 5 µg/m³.`,
     subhead: 'Mean annual PM2.5 exposure, µg/m³.',
     source: { kind: 'indicator', indicator_id: 'air_pollution' },
     direction: 'most',
@@ -214,7 +215,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-inflation',
     title: 'Countries with the highest inflation',
     description:
-      'Annual consumer price inflation across 25 countries, World Bank data, plus Live monthly inflation momentum on each country page.',
+      `Annual consumer price inflation across ${COUNTRY_COUNT} countries, World Bank data, plus Live monthly inflation momentum on each country page.`,
     subhead: 'Consumer price inflation, annual %.',
     source: { kind: 'indicator', indicator_id: 'inflation_rate' },
     direction: 'most',
@@ -223,7 +224,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'most-trusting-countries',
     title: 'Countries where people trust each other most',
     description:
-      'Share of adults who say "most people can be trusted", EVS/WVS wave 7. Where social trust is highest — and lowest — among 25 countries.',
+      `Share of adults who say "most people can be trusted", EVS/WVS wave 7. Where social trust is highest — and lowest — among the tracked countries with wave-7 data.`,
     subhead: '"Most people can be trusted", % of adults.',
     source: { kind: 'indicator', indicator_id: 'social_trust' },
     direction: 'least',
@@ -232,7 +233,7 @@ export const TOP_10_CATALOG: Top10Entry[] = [
     slug: 'countries-with-highest-youth-unemployment',
     title: 'Countries with the highest youth unemployment',
     description:
-      'Unemployment among 15–24-year-olds across 25 countries, World Bank / ILO estimates. Where young people struggle most to find work.',
+      `Unemployment among 15–24-year-olds across ${COUNTRY_COUNT} countries, World Bank / ILO estimates. Where young people struggle most to find work.`,
     subhead: 'Youth unemployment rate (ages 15–24), %.',
     source: { kind: 'indicator', indicator_id: 'youth_unemployment_rate' },
     direction: 'most',

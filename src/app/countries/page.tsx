@@ -4,15 +4,16 @@ import { createClient } from '@supabase/supabase-js';
 import { CountriesExplorer, type ExplorerRow } from './CountriesExplorer';
 import { type MetaIndex } from '@/lib/ui/tokens';
 import { loadCompositeHistory, pointsToDenseSeries } from '@/lib/ui/history';
+import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
 export const metadata: Metadata = {
   title: 'Countries',
   description:
-    'Civilizational stress composite scores across 25 countries. Switch between grid, sortable table, world map, and heatmap views.',
+    `Civilizational stress composite scores across ${COUNTRY_COUNT} countries. Switch between grid, sortable table, world map, and heatmap views.`,
   openGraph: {
     title: 'Countries — The Human Index',
     description:
-      'Civilizational stress composite scores across 25 countries — grid, table, map, and heatmap views.',
+      `Civilizational stress composite scores across ${COUNTRY_COUNT} countries — grid, table, map, and heatmap views.`,
     url: 'https://thehumanindex.org/countries',
     type: 'website',
     siteName: 'The Human Index',

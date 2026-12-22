@@ -9,6 +9,7 @@ import { OrganizationJsonLd, WebSiteJsonLd } from '@/components/JsonLd'
 import { Providers } from '@/components/Providers'
 import { Analytics } from '@vercel/analytics/react'
 import { GoogleAnalytics } from '@/components/GoogleAnalytics'
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts'
 
 const geistSans = localFont({
   src: './fonts/GeistVF.woff',
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
     template: '%s | The Human Index',
   },
   description:
-    'A live civilizational stress composite across 25 countries and 29 indicators, grouped into five meta-indexes: economic, social, mental, technological, environmental. Every number traceable to its source.',
+    `A live civilizational stress composite across ${COUNTRY_COUNT} countries and ${INDICATOR_COUNT} indicators, grouped into five meta-indexes: economic, social, mental, technological, environmental. Every number traceable to its source.`,
   keywords: [
     'civilizational stress index',
     'composite stress score',
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'The Human Index — Civilizational Stress Tracker',
-    description: 'Five-dimension civilizational stress composite — economic, social, mental, technological, environmental — across 25 countries. Live, sourced, traceable.',
+    description: `Five-dimension civilizational stress composite — economic, social, mental, technological, environmental — across ${COUNTRY_COUNT} countries. Live, sourced, traceable.`,
     type: 'website',
     siteName: 'The Human Index',
     locale: 'en_US',
@@ -95,7 +96,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'The Human Index — Civilizational Stress Tracker',
-    description: 'A live civilizational stress composite across 25 countries and 5 meta-indexes — economic, social, mental, technological, environmental.',
+    description: `A live civilizational stress composite across ${COUNTRY_COUNT} countries and 5 meta-indexes — economic, social, mental, technological, environmental.`,
     images: ['/og-image.png'],
   },
   alternates: {

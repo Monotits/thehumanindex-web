@@ -14,6 +14,7 @@ import { ShareCardButton } from '@/components/share-card/ShareCardButton';
 import { ItemListJsonLd, BreadcrumbJsonLd } from '@/components/JsonLd';
 import { KeyFacts, longDateUTC, ordinal, type Fact } from '@/components/geo/KeyFacts';
 import { formatRaw } from '@/lib/share/rankings';
+import { INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
 
@@ -207,7 +208,7 @@ function buildFacts(entry: Top10Entry, data: RankingData): Fact[] {
     q: 'How is this ranking built?',
     a: indicator
       ? `Countries are ordered by their latest published value for ${indicator.name.toLowerCase()}, converted to a 0–100 stress score so it can feed the composite index. Every value links to its source on the country page.`
-      : `Countries are ordered by their latest ${entry.source.kind === 'composite' ? 'composite stress score' : 'meta-index score'} (0–100, higher = more stress), built from up to 29 indicators. See the methodology for weights and sources.`,
+      : `Countries are ordered by their latest ${entry.source.kind === 'composite' ? 'composite stress score' : 'meta-index score'} (0–100, higher = more stress), built from up to ${INDICATOR_COUNT} indicators. See the methodology for weights and sources.`,
   });
   return facts;
 }

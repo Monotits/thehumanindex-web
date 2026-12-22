@@ -41,13 +41,13 @@ import { ACTIVE_ADAPTER_IDS } from './adapterRegistry';
 const ADAPTERS: IndicatorAdapter[] = [
   // Live primary sources
   eurostatAdapter,              // 11 EU+ countries: unemployment, youth_unemployment, fertility, gini (fresher than WB)
-  worldBankAdapter,             // 25 countries: 15 indicators incl. inflation_rate + unemployment_rate
+  worldBankAdapter,             // all tracked countries, 16 indicators incl. inflation_rate + unemployment_rate
   imfWeoAdapter,                // gov_debt_pct_gdp from the IMF WEO snapshot (GitHub Actions); seed stays as cross-check
   era5TemperatureAdapter,       // temperature_anomaly from ERA5 (World Bank CCKP snapshot); Berkeley seed = cross-check
 
   // Static seeds (annual refresh)
   oecdHousingAdapter,           // housing_affordability
-  referenceSeedAdapter,         // 11 indicators including per-country temperature_anomaly (Berkeley Earth 2024)
+  referenceSeedAdapter,         // surveys + reports; gov_debt and temperature_anomaly here are cross-checks only
 
   // socialFeedComputedAdapter — DISABLED. Produced a single global value
   // for ai_job_anxiety that was applied to every country uniformly. Killed

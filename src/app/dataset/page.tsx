@@ -2,15 +2,16 @@ import type { Metadata } from 'next';
 import { DATASET_CONCEPT_DOI, DATASET_RELEASES, doiUrl } from '@/lib/seo/doi';
 import { DatasetJsonLd } from '@/components/JsonLd';
 import Link from 'next/link';
+import { CONTINENT_COUNT, COUNTRY_COUNT, INDICATOR_COUNT, PUBLISHER_COUNT } from '@/lib/siteFacts';
 
 export const metadata: Metadata = {
   title: 'The Human Index Dataset — API + CSV access',
   description:
-    '25 countries, 29 indicators, 5 meta-indexes. Pipeline checks daily; underlying sources publish on their own cadence. Free programmatic access via REST API.',
+    `${COUNTRY_COUNT} countries, ${INDICATOR_COUNT} indicators, 5 meta-indexes. Pipeline checks daily; underlying sources publish on their own cadence. Free programmatic access via REST API.`,
   openGraph: {
     title: 'The Human Index Dataset — API + CSV access',
     description:
-      '25 countries, 29 indicators, 5 meta-indexes. Free programmatic access via REST API, CC BY-NC 4.0.',
+      `${COUNTRY_COUNT} countries, ${INDICATOR_COUNT} indicators, 5 meta-indexes. Free programmatic access via REST API, CC BY-NC 4.0.`,
     url: 'https://thehumanindex.org/dataset',
     type: 'website',
     siteName: 'The Human Index',
@@ -24,7 +25,7 @@ const ENDPOINTS = [
   {
     method: 'GET',
     path: '/api/data',
-    description: 'Latest composite + 5 meta-index scores for all 25 countries.',
+    description: `Latest composite + 5 meta-index scores for all ${COUNTRY_COUNT} countries.`,
     sample: `curl https://thehumanindex.org/api/data`,
   },
   {
@@ -73,8 +74,8 @@ const ENDPOINTS = [
 
 const DOWNLOADS = [
   { href: '/api/export?dataset=scores', name: 'Latest scores — all countries', detail: 'Composite, 5 domains, data coverage, Live score. CC BY-NC 4.0.' },
-  { href: '/api/export?dataset=historical', name: 'Historical structural index, 2000–', detail: 'Annual, all countries, 4 domains. CC BY-NC 4.0.' },
-  { href: '/api/export?dataset=worldbank', name: 'World Bank inputs, 2000–', detail: 'Raw annual values + 0–100 stress scores for 16 indicators. World Bank Open Data, CC BY 4.0.' },
+  { href: '/api/export?dataset=historical', name: 'Historical structural index, 2000 to present', detail: 'Annual, all countries, 4 domains. CC BY-NC 4.0.' },
+  { href: '/api/export?dataset=worldbank', name: 'World Bank inputs, 2000 to present', detail: 'Raw annual values + 0–100 stress scores for 16 indicators. World Bank Open Data, CC BY 4.0.' },
 ];
 
 const USE_CASES = [
@@ -92,7 +93,7 @@ const USE_CASES = [
   },
   {
     title: 'For builders',
-    body: 'JSON over HTTPS, no API key for read endpoints, edge-cached for 5 minutes. Drop-in for dashboards, alerting, derived analytics.',
+    body: 'JSON over HTTPS, no API key for read endpoints, edge-cached. Drop-in for dashboards, alerting, derived analytics.',
   },
 ];
 
@@ -111,7 +112,7 @@ export default function DatasetPage() {
               The Human Index Dataset.
             </h1>
             <p className="mt-5 text-base sm:text-lg text-foreground-muted text-pretty max-w-2xl leading-relaxed">
-              25 countries. 29 indicators. 5 meta-indexes. The pipeline checks
+              {COUNTRY_COUNT} countries. {INDICATOR_COUNT} indicators. 5 meta-indexes. The pipeline checks
               daily; underlying sources publish on their own cadence.
               Every row traces back to a public statistical source.
               Free programmatic access for research, journalism, and AI
@@ -124,9 +125,9 @@ export default function DatasetPage() {
       {/* ── STATS BAND ── */}
       <section className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Stat label="Countries" value="25" caption="Across 6 continents" />
-          <Stat label="Indicators" value="29" caption="Five meta-indexes" />
-          <Stat label="Sources" value="10" caption="Public statistical bodies" />
+          <Stat label="Countries" value={String(COUNTRY_COUNT)} caption={`Across ${CONTINENT_COUNT} continents`} />
+          <Stat label="Indicators" value={String(INDICATOR_COUNT)} caption="Five meta-indexes" />
+          <Stat label="Sources" value={String(PUBLISHER_COUNT)} caption="Publishers: agencies, surveys, research" />
           <Stat label="Pipeline check" value="Daily" caption="Source cadence varies" />
         </div>
       </section>
@@ -178,7 +179,8 @@ export default function DatasetPage() {
       <section id="downloads" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border">
         <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">Download CSV</h2>
         <p className="text-foreground-muted mb-6 max-w-2xl">
-          Add <code>&amp;country=tr</code> (any ISO-2 code) for a single country. Raw values from proprietary
+          Add <code>&amp;country=tr</code> (any tracked ISO-2 code) to a download URL for a single country, for example{' '}
+          <a href="/api/export?dataset=scores&amp;country=tr" className="underline underline-offset-2">Turkey&apos;s latest scores</a>. Raw values from proprietary
           reference sources are not redistributed in bulk; their normalised scores are included in the composite.
         </p>
         <ul className="divide-y divide-border border-y border-border">
@@ -196,7 +198,7 @@ export default function DatasetPage() {
           Endpoints
         </h2>
         <p className="text-foreground-muted max-w-2xl mb-8">
-          REST over HTTPS, JSON responses, edge-cached for 5 minutes. No API
+          REST over HTTPS, JSON responses, edge-cached (5 minutes to 24 hours, depending on the endpoint). No API
           key required for read access. Rate limit: 10 requests per second per
           IP — generous enough for everything below batch ingestion.
         </p>

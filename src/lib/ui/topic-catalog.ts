@@ -15,6 +15,7 @@
  */
 
 import type { MetaIndex } from './tokens';
+import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
 export interface TopicEntry {
   slug: string;
@@ -32,9 +33,9 @@ export const TOPIC_CATALOG: TopicEntry[] = [
   {
     slug: 'ai-and-jobs',
     title: 'AI & jobs',
-    subhead: 'Labour-market strain across 25 countries — what the data can and cannot say about AI.',
+    subhead: `Labour-market strain across ${COUNTRY_COUNT} countries — what the data can and cannot say about AI.`,
     description:
-      'Unemployment and youth unemployment across 25 countries, plus Live job-postings momentum. We do not score AI or automation exposure by country: no citable cross-country source exists.',
+      `Unemployment and youth unemployment across ${COUNTRY_COUNT} countries, plus Live job-postings momentum. We do not score AI or automation exposure by country: no citable cross-country source exists.`,
     // automation_exposure was deactivated (migration 034: no citable source);
     // the topic leads with the labour-market outcome until one exists.
     headlineIndicator: 'unemployment_rate',
@@ -48,7 +49,7 @@ export const TOPIC_CATALOG: TopicEntry[] = [
     title: 'Housing',
     subhead: 'Where housing affordability is breaking — and where it still holds.',
     description:
-      'Live housing affordability and cost-of-living data across 25 countries. Headline ratios, country rankings, and editorial framing.',
+      `Live housing affordability and cost-of-living data across ${COUNTRY_COUNT} countries. Headline ratios, country rankings, and editorial framing.`,
     headlineIndicator: 'housing_affordability',
     relatedIndicators: ['gini_index', 'inflation_rate'],
     meta: 'economic',
@@ -60,7 +61,7 @@ export const TOPIC_CATALOG: TopicEntry[] = [
     title: 'Mental health',
     subhead: 'Anxiety, depression, suicide, loneliness — measured at the population level.',
     description:
-      'The mental health signals we track across 25 countries: suicide rate, depression, anxiety, loneliness, life satisfaction.',
+      `The mental health signals we track across ${COUNTRY_COUNT} countries: suicide rate, depression, anxiety, loneliness, life satisfaction.`,
     headlineIndicator: 'depression_prevalence',
     relatedIndicators: ['anxiety_prevalence', 'suicide_rate', 'loneliness', 'life_satisfaction'],
     meta: 'mental',
@@ -72,7 +73,7 @@ export const TOPIC_CATALOG: TopicEntry[] = [
     title: 'Climate & environment',
     subhead: 'Heat, water stress, emissions, air quality — the accumulating tail risk.',
     description:
-      'Environmental stress indicators across 25 countries: temperature anomaly, water stress, air pollution, emissions intensity, renewable share.',
+      `Environmental stress indicators across ${COUNTRY_COUNT} countries: temperature anomaly, water stress, air pollution, emissions intensity, renewable share.`,
     headlineIndicator: 'temperature_anomaly',
     relatedIndicators: ['water_stress', 'air_pollution', 'renewable_energy_pct', 'co2_per_capita'],
     meta: 'environmental',
@@ -84,7 +85,7 @@ export const TOPIC_CATALOG: TopicEntry[] = [
     title: 'Inequality',
     subhead: 'How concentrated are wealth and opportunity — and what does that mean for stability.',
     description:
-      'Income inequality across 25 countries: Gini coefficients and the labour-market signals around them.',
+      `Income inequality across ${COUNTRY_COUNT} countries: Gini coefficients and the labour-market signals around them.`,
     headlineIndicator: 'gini_index',
     relatedIndicators: ['unemployment_rate', 'youth_unemployment_rate'],
     meta: 'economic',
@@ -96,7 +97,7 @@ export const TOPIC_CATALOG: TopicEntry[] = [
     title: 'Social trust & cohesion',
     subhead: 'Interpersonal trust, loneliness, safety — the social fabric, measured.',
     description:
-      'The social cohesion signals we track across 25 countries: interpersonal trust, loneliness, homicide and long working hours.',
+      `The social cohesion signals we track across ${COUNTRY_COUNT} countries: interpersonal trust, loneliness, homicide and long working hours.`,
     headlineIndicator: 'social_trust',
     relatedIndicators: ['loneliness', 'homicide_rate', 'work_life_balance'],
     meta: 'social',

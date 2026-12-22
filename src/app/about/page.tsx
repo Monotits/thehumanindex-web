@@ -1,16 +1,17 @@
 import Link from 'next/link';
+import { COUNTRY_COUNT, INDICATOR_COUNT } from '@/lib/siteFacts';
 
 export const dynamic = 'force-static';
 
 export const metadata = {
   title: 'About',
   description:
-    'The Human Index is a civilizational stress scoreboard — 25 countries, 29 indicators, 5 meta-indexes. Built to make abstract pressures legible and traceable.',
+    `The Human Index is a civilizational stress scoreboard — ${COUNTRY_COUNT} countries, ${INDICATOR_COUNT} indicators, 5 meta-indexes. Built to make abstract pressures legible and traceable.`,
   alternates: { canonical: 'https://thehumanindex.org/about' },
   openGraph: {
     title: 'About — The Human Index',
     description:
-      'A civilizational stress scoreboard — 25 countries, 29 indicators, 5 meta-indexes. Live, sourced, traceable.',
+      `A civilizational stress scoreboard — ${COUNTRY_COUNT} countries, ${INDICATOR_COUNT} indicators, 5 meta-indexes. Live, sourced, traceable.`,
     url: 'https://thehumanindex.org/about',
     type: 'website',
     siteName: 'The Human Index',
@@ -71,7 +72,7 @@ export default function AboutPage() {
           </p>
           <p>
             The Human Index turns that fragmented landscape into a single,
-            comparable, drillable scoreboard. Twenty-five countries, twenty-nine
+            comparable, drillable scoreboard. {COUNTRY_COUNT} countries, {INDICATOR_COUNT}{' '}
             indicators, five meta-indexes, one composite. Every value traces
             back to its source.
           </p>

@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ period: s
   if (!r) return {};
   return {
     title: `${reportTitle(r)} (No. ${r.number})`,
-    description: `Monthly report No. ${r.number}: civilizational stress rankings for 25 countries, what moved, and what changed in the data.`,
+    description: `Monthly report No. ${r.number}: civilizational stress rankings by country, what moved, and what changed in the data.`,
     alternates: { canonical: `https://thehumanindex.org/reports/${r.period}` },
   };
 }

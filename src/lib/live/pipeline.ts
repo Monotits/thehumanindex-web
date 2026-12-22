@@ -4,6 +4,7 @@
  */
 
 import type { LiveAdapter, LiveAdapterHealth, LiveObservation } from './types';
+import { TRACKED_COUNTRY_CODES } from '../siteFacts';
 import { composeLive } from './scoring';
 import { labourPricesAdapter } from './sources/labourPrices';
 import { ecbFxAdapter } from './sources/ecbFx';
@@ -87,7 +88,4 @@ export async function runLivePipeline(input: {
   return { observations, health, scores };
 }
 
-export const DEFAULT_COUNTRY_CODES = [
-  'AR', 'AU', 'BR', 'CA', 'FR', 'DE', 'IN', 'IL', 'IT', 'JP', 'MX', 'NL', 'NZ',
-  'NO', 'PL', 'SG', 'ZA', 'KR', 'ES', 'SE', 'CH', 'TR', 'AE', 'GB', 'US',
-];
+export const DEFAULT_COUNTRY_CODES = TRACKED_COUNTRY_CODES;
