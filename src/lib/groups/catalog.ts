@@ -68,21 +68,9 @@ export const COUNTRY_GROUPS: CountryGroup[] = [
     note: 'The count of 11 follows the 2025 and 2026 presidencies and includes Saudi Arabia, whose officials have said it has not formally accepted membership.',
   },
   {
-    slug: 'nordics', name: 'Nordic countries', adjective: 'Nordic', definite: 'the Nordic countries',
-    members: codes('DK FI IS NO SE'),
-    source: { label: 'Nordic Co-operation', url: 'https://www.norden.org/en/information/facts-about-nordic-countries' },
-    note: 'The five sovereign states. The Faroe Islands, Greenland and Åland are also part of the Nordic Region.',
-  },
-  {
     slug: 'nato', name: 'NATO', adjective: 'NATO', definite: 'NATO',
     members: codes(`AL BE BG CA HR CZ DK EE FI FR DE GR HU IS IT LV LT LU ME MK NO PL PT RO SK SI ES SE NL TR GB US`),
     source: { label: 'NATO', url: 'https://www.nato.int/cps/en/natohq/topics_52044.htm' },
-  },
-  {
-    slug: 'commonwealth', name: 'Commonwealth', adjective: 'Commonwealth', definite: 'the Commonwealth',
-    members: codes(`AG AU BS BD BB BZ BW BN CM CA CY DM SZ FJ GA GM GH GD GY IN JM KE KI LS MW MY MV MT MU MZ NA NR NZ
-      NG PK PG RW KN LC VC WS SC SL SG SB ZA LK TZ TG TO TT TV UG GB VU ZM`),
-    source: { label: 'The Commonwealth', url: 'https://thecommonwealth.org/member-countries' },
   },
 ];
 

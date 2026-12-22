@@ -13,7 +13,7 @@ export const revalidate = 86400;
 const URL = 'https://thehumanindex.org/groups';
 const title = 'Country groups: G7, G20, EU, OECD and BRICS stress averages';
 const description =
-  `Average stress score of ${COUNTRY_GROUPS.length} country groups, from the G7 to the Commonwealth, based on the ${COUNTRY_COUNT} countries The Human Index tracks. Shows how many members each average covers.`;
+  `Average stress score of ${COUNTRY_GROUPS.length} country groups, from the G7 to NATO, based on the ${COUNTRY_COUNT} countries The Human Index tracks. Shows how many members each average covers.`;
 
 export const metadata: Metadata = {
   title,

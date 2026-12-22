@@ -22,7 +22,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: '2026-12-22', version: '2.3', kind: 'new',
     title: 'Country group averages',
     detail:
-      'New pages for the G7, G20, EU, euro area, OECD, BRICS, Nordic countries, NATO and the Commonwealth: member ranking, average composite and average per domain. Averages are unweighted means of the members we track, and each page says how many of the members that is.',
+      'New pages for the G7, G20, EU, euro area, OECD, BRICS and NATO: member ranking, average composite and average per domain. Averages are unweighted means of the members we track, and each page says how many of the members that is.',
     effect: 'None on existing scores.',
   },
   {

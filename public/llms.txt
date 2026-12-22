@@ -22,7 +22,7 @@ normalization bounds.
 
 - [Country rankings](https://thehumanindex.org/countries): all 25 tracked countries with live composite scores
 - [Compare countries](https://thehumanindex.org/compare): any two countries side by side at /compare/{iso2}-vs-{iso2}, codes in alphabetical order (e.g. /compare/de-vs-us)
-- [Country groups](https://thehumanindex.org/groups): average scores and member rankings for the G7, G20, EU, euro area, OECD, BRICS, Nordic countries, NATO and Commonwealth, at /groups/{slug} (e.g. /groups/g7). Averages are unweighted means of the tracked members only; quote the "N of M members tracked" note with them
+- [Country groups](https://thehumanindex.org/groups): average scores and member rankings for the G7, G20, EU, euro area, OECD, BRICS and NATO, at /groups/{slug} (e.g. /groups/g7). Averages are unweighted means of the tracked members only; quote the "N of M members tracked" note with them
 - [Structural index ranking](https://thehumanindex.org/countries/structural): a separate, narrower score from World Bank data only, for every country with enough series (the 25 full-index countries included)
 - [Methodology](https://thehumanindex.org/methodology): how the index is computed, normalization bounds, band thresholds
 - [Indicators](https://thehumanindex.org/indicators): all 29 indicators with sources and definitions

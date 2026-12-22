@@ -253,7 +253,7 @@ try {
   assert.deepEqual([...FULL_INDEX_CODES].sort(), [...facts.TRACKED_COUNTRY_CODES].sort());
   // [members, tracked]: a typo in a list changes one of the two
   const SIZE = {
-    g7: [7, 7], g20: [19, 15], eu: [27, 7], 'euro-area': [21, 5], oecd: [38, 19], brics: [11, 4], nordics: [5, 2], nato: [32, 12], commonwealth: [56, 7],
+    g7: [7, 7], g20: [19, 15], eu: [27, 7], 'euro-area': [21, 5], oecd: [38, 19], brics: [11, 4], nato: [32, 12],
   };
   assert.deepEqual(COUNTRY_GROUPS.map((g) => g.slug).sort(), Object.keys(SIZE).sort());
   for (const g of COUNTRY_GROUPS) {
@@ -262,7 +262,7 @@ try {
     for (const c of trackedMembers(g)) assert.ok(FULL_INDEX_CODES.has(c), `${g.slug}: ${c} is not a full-index country`);
     for (const c of untrackedMembers(g)) assert.ok(economyFor(c), `${g.slug}: unknown country code ${c}`);
   }
-  assert.deepEqual(groupsFor('no').map((g) => g.slug), ['oecd', 'nordics', 'nato']);
+  assert.deepEqual(groupsFor('no').map((g) => g.slug), ['oecd', 'nato']);
 
   const rk = (code, score) => ({ code, name: code, flag: '', region: null, score });
   const ranked = [rk('IT', 50), rk('TR', 45), rk('FR', 40), rk('US', 31)];
