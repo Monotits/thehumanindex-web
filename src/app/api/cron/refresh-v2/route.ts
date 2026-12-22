@@ -20,6 +20,7 @@
 
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { FULL_INDEX_CODES } from '@/lib/history/universe';
 import { changedUrls, submitIndexNow } from '@/lib/seo/indexnow';
 import { createClient } from '@supabase/supabase-js';
 import { fetchAllIndicatorValues } from '@/lib/indicators/orchestrator';
@@ -354,7 +355,9 @@ export async function GET(request: Request) {
       revalidatePath('/indicators');
       revalidatePath('/top-10');
       revalidatePath('/transparency');
-      revalidatePath('/country/[code]', 'page');
+      // Only the full-index countries change daily; structural-only pages follow the monthly cron
+      // (re-rendering ~200 country pages a day would eat the Active CPU budget).
+      for (const code of FULL_INDEX_CODES) revalidatePath(`/country/${code.toLowerCase()}`);
       revalidatePath('/compare');
       // /compare/[pair] is revalidated once a day by the live cron (08:00), which runs after this one:
       // doing it here too made every pair render twice a day (Active CPU budget).

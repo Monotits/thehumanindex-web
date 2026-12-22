@@ -14,6 +14,7 @@
 
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { FULL_INDEX_CODES } from '@/lib/history/universe';
 import { createClient } from '@supabase/supabase-js';
 import { runLivePipeline, DEFAULT_COUNTRY_CODES, DEFAULT_SIGNAL_WEIGHTS } from '@/lib/live/pipeline';
 import { smooth7d } from '@/lib/live/scoring';
@@ -142,7 +143,9 @@ export async function GET(request: Request) {
 
     revalidatePath('/');
     revalidatePath('/data-sources');
-    revalidatePath('/country/[code]', 'page'); // Live panel
+    // Only the full-index countries change daily; structural-only pages follow the monthly cron
+    // (re-rendering ~200 country pages a day would eat the Active CPU budget).
+    for (const code of FULL_INDEX_CODES) revalidatePath(`/country/${code.toLowerCase()}`);
     revalidatePath('/compare/[pair]', 'page'); // Live scores
 
     return NextResponse.json({
