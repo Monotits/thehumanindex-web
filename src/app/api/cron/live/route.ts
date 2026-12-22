@@ -143,6 +143,7 @@ export async function GET(request: Request) {
     revalidatePath('/');
     revalidatePath('/data-sources');
     revalidatePath('/country/[code]', 'page'); // Live panel
+    revalidatePath('/compare/[pair]', 'page'); // Live scores
 
     return NextResponse.json({
       ok: true,

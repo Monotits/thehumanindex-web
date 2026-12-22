@@ -13,6 +13,7 @@ import { CiteBox } from '@/components/cite/CiteBox';
 import { ScoreDrivers } from '@/components/decompose/ScoreDrivers';
 import { contributionsByCountry, gapsVsAverage, type MetaRow } from '@/lib/decompose';
 import { seedShare } from '@/lib/seeds/editions';
+import { CompareLinks } from '@/components/compare/CompareLinks';
 import { loadHistorical, biggestJump } from '@/lib/history/present';
 import { eventsFor } from '@/lib/history/events';
 import { adapterMeta } from '@/lib/indicators/adapterRegistry';
@@ -731,6 +732,8 @@ export default async function CountryDetailPage({
           })}
         </div>
       </section>
+
+      <CompareLinks code={country.code} name={country.name} />
 
       {/* ── CITE + DOWNLOAD ── */}
       <section id="cite" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">

@@ -355,6 +355,8 @@ export async function GET(request: Request) {
       revalidatePath('/top-10');
       revalidatePath('/transparency');
       revalidatePath('/country/[code]', 'page');
+      revalidatePath('/compare');
+      revalidatePath('/compare/[pair]', 'page');
       revalidatePath('/topics/[slug]', 'page');
       revalidatePath('/quiz');
       revalidatePath('/indicator/[id]', 'page');

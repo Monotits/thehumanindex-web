@@ -55,6 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/',              'daily',   1.0],
     ['/countries',     'daily',   0.95],
     ['/indicators',    'weekly',  0.9],
+    ['/compare',       'weekly',  0.8],
     ['/top-10',        'weekly',  0.9],
     ['/topics',        'weekly',  0.9],
     ['/dataset',       'monthly', 0.75],
@@ -127,6 +128,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: today,
       changeFrequency: 'daily',
       priority: 0.9,
+    });
+  }
+
+  // ── Country comparisons (every pair, canonical slug only) ──
+  const { allPairSlugs } = await import('@/lib/compare/pairs');
+  for (const slug of allPairSlugs(countries.map((c) => c.code))) {
+    out.push({
+      url: `${BASE}/compare/${slug}`,
+      lastModified: today,
+      changeFrequency: 'weekly',
+      priority: 0.6,
     });
   }
 

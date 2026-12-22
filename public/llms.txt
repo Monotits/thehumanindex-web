@@ -21,6 +21,7 @@ normalization bounds.
 ## Key pages
 
 - [Country rankings](https://thehumanindex.org/countries): all 25 tracked countries with live composite scores
+- [Compare countries](https://thehumanindex.org/compare): any two countries side by side at /compare/{iso2}-vs-{iso2}, codes in alphabetical order (e.g. /compare/de-vs-us)
 - [Methodology](https://thehumanindex.org/methodology): how the index is computed, normalization bounds, band thresholds
 - [Indicators](https://thehumanindex.org/indicators): all 29 indicators with sources and definitions
 - [Top 10 rankings](https://thehumanindex.org/top-10): ranked lists (most/least stressed countries, loneliness, housing, and more)

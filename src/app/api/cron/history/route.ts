@@ -73,6 +73,7 @@ export async function GET(request: Request) {
     }
 
     revalidatePath('/country/[code]', 'page');
+    revalidatePath('/compare/[pair]', 'page');
     return NextResponse.json({
       ok: true, duration_ms: Date.now() - started, years: `${HSI_START_YEAR}-${endYear}`,
       indicators: indicators.length, observations: observations.length, scores: scoreRows.length,
