@@ -27,7 +27,12 @@ export const metadata: Metadata = {
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
 
 export default async function CompareIndexPage() {
-  const overview = await loadOverview();
+  // At build an unreachable database must not fail the deploy; at runtime the
+  // error is rethrown so ISR keeps the last good page.
+  const overview = await loadOverview().catch(e => {
+    if (process.env.NEXT_PHASE === 'phase-production-build') return null;
+    throw e;
+  });
   const ranked = overview?.ranked ?? [];
   const countries = overview?.countries.map(c => ({ code: c.code, name: c.name }))
     ?? (await import('@/lib/live/pipeline')).DEFAULT_COUNTRY_CODES

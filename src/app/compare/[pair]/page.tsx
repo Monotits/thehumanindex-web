@@ -23,8 +23,11 @@ import { bandFor, META_INDEXES, META_LABELS, META_WEIGHT } from '@/lib/ui/tokens
 
 export const revalidate = 86400; // daily: data changes once a day; crons revalidate on demand
 
-// Slugs come from the static country list, so this never needs the database.
+// Slugs come from the static country list. If the database cannot be reached
+// from the build, prerender nothing: pages are then rendered on first hit (like
+// /country/[code]) instead of failing the build or caching 300 empty pages.
 export async function generateStaticParams() {
+  if (!(await loadOverview().catch(() => null))) return [];
   const { DEFAULT_COUNTRY_CODES } = await import('@/lib/live/pipeline');
   return allPairSlugs(DEFAULT_COUNTRY_CODES).map(pair => ({ pair }));
 }
