@@ -12,6 +12,8 @@ import { AnnualHistoryChart } from '@/components/history/AnnualHistoryChart';
 import { CiteBox } from '@/components/cite/CiteBox';
 import { ScoreDrivers } from '@/components/decompose/ScoreDrivers';
 import { contributionsByCountry, gapsVsAverage, type MetaRow } from '@/lib/decompose';
+import { perceptionGap } from '@/lib/decompose/perception';
+import { PerceptionGap } from '@/components/decompose/PerceptionGap';
 import { seedShare } from '@/lib/seeds/editions';
 import { CompareLinks } from '@/components/compare/CompareLinks';
 import { loadHistorical, biggestJump } from '@/lib/history/present';
@@ -353,6 +355,7 @@ export default async function CountryDetailPage({
     .map(r => ({ cc: r.country_code, v: Number(r.score_value) }))
     .sort((a, b) => b.v - a.v);
   const drivers = gapsVsAverage(contributionsByCountry(metaAll), code.toUpperCase());
+  const perception = perceptionGap(metaAll, code.toUpperCase());
   const seed = seedShare(metaAll, code.toUpperCase());
   const historyPoints = history
     .filter(h => h.composite !== null)
@@ -646,6 +649,13 @@ export default async function CountryDetailPage({
             names={Object.fromEntries(indicators.map(i => [i.id, i.name]))}
             seed={seed}
           />
+        </div>
+      )}
+
+      {/* ── PERCEPTION GAP ── */}
+      {perception && (
+        <div className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border">
+          <PerceptionGap countryName={country.name} data={perception} names={Object.fromEntries(indicators.map(i => [i.id, i.name]))} />
         </div>
       )}
 
