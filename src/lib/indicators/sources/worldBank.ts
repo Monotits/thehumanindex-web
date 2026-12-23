@@ -69,7 +69,7 @@ export interface WBObservation {
 }
 
 const COUNTRY_CHUNK_SIZE = 5;
-const PER_REQUEST_TIMEOUT_MS = 15_000; // each chunk request
+const PER_REQUEST_TIMEOUT_MS = 8_000; // each chunk request; with one retry the adapter gives up after ~16s (normal responses take <1s) so the cron still fits in 60s
 const MAX_RETRIES = 1;
 
 export async function fetchOneChunk(

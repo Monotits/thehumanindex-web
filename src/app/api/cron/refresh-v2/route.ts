@@ -275,8 +275,10 @@ export async function GET(request: Request) {
     let persistedComposites = 0;
     const compositeSummary: Array<{ country: string; composite: number | null; band: string | null; meta_with_data: number; confidence: number }> = [];
 
-    for (const c of compositions) {
-      if (c.compositeValue === null || c.band === null) continue;
+    // Persist in small parallel batches: done one by one this took ~20s, which no
+    // longer fit in the 60s limit on days when a slow source eats its full timeout.
+    const persistOne = async (c: (typeof compositions)[number]) => {
+      if (c.compositeValue === null || c.band === null) return;
       const prev = prevByCountry.get(c.countryCode);
       const delta = prev !== undefined ? Math.round((c.compositeValue - prev) * 100) / 100 : null;
 
@@ -305,7 +307,7 @@ export async function GET(request: Request) {
 
       if (compErr) {
         console.error(`[cron-v2] composite insert error for ${c.countryCode}:`, compErr.message);
-        continue;
+        return;
       }
       persistedComposites++;
 
@@ -329,6 +331,9 @@ export async function GET(request: Request) {
         meta_with_data: c.metaIndexesWithData,
         confidence: c.confidence,
       });
+    };
+    for (let i = 0; i < compositions.length; i += 5) {
+      await Promise.all(compositions.slice(i, i + 5).map(persistOne));
     }
 
     const duration = Date.now() - startTime;
