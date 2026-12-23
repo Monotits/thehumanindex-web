@@ -50,8 +50,7 @@ const REGISTRY = [
     const at = (cc, y) => scores.find(s => s.countryCode === cc && s.year === y);
     console.log(`\n${endYear}: ${last.filter(s => s.composite !== null).length} of ${ECONOMIES.length} economies pass the coverage threshold`);
     console.log('Below threshold: ' + last.filter(s => s.composite === null).map(s => `${s.countryCode}(${s.indicatorsUsed})`).join(' '));
-    console.log('
-Alphabetical. first scored year -> latest, inputs used');
+    console.log('\nAlphabetical. First scored year -> latest, inputs used');
     for (const r of snap.rows) {
       const first = scores.find(s => s.countryCode === r.iso2 && s.composite !== null), l = at(r.iso2, endYear);
       console.log(`${r.iso2} ${r.name.padEnd(34)} ${first.year}: ${first.composite.toFixed(1).padStart(5)}  ${endYear}: ${l.composite.toFixed(1).padStart(5)}  ${l.indicatorsUsed}/16 ${r.full ? 'full' : ''}`);
