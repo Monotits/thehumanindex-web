@@ -200,8 +200,8 @@ export default function DatasetPage() {
         </h2>
         <p className="text-foreground-muted max-w-2xl mb-8">
           REST over HTTPS, JSON responses, edge-cached (5 minutes to 24 hours, depending on the endpoint). No API
-          key required for read access. Rate limit: 10 requests per second per
-          IP — generous enough for everything below batch ingestion.
+          key required for read access. Responses are CDN-cached, so please cache
+          them on your side too. No hard rate limit is published.
         </p>
         <div className="space-y-4">
           {ENDPOINTS.map((e) => (
