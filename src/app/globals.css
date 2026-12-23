@@ -12,9 +12,15 @@
    - UI gövde + sans-serif: Inter
    - Sayısal + tabular figures: IBM Plex Mono
 
-   Fonts loaded via next/font/google in layout.tsx — exposed as CSS variables:
+   Fonts loaded via next/font/local in layout.tsx — exposed as CSS variables:
      --font-newsreader, --font-inter, --font-plex-mono
 */
+
+/* latin-ext first: its unicode-range keeps it out of plain Latin text. */
+body {
+  --font-inter: var(--font-inter-ext), var(--font-inter-latin);
+  --font-newsreader: var(--font-newsreader-ext), var(--font-newsreader-latin);
+}
 
 :root {
   /* ── Color tokens — Light Theme (default) ── */

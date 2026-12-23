@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
-import { Inter, Newsreader, IBM_Plex_Mono } from 'next/font/google'
 import './globals.css'
 import { SiteHeader } from '@/components/ui/SiteHeader'
 import { SiteFooter } from '@/components/ui/SiteFooter'
@@ -24,28 +23,60 @@ const geistMono = localFont({
 })
 
 // UI Sprint typography (per UI_Sprint_Plan_v1.md):
-//  - Newsreader (Google) — editorial / serif headlines + article body
-//  - Inter (Google)      — UI sans-serif (fallback for body)
-//  - IBM Plex Mono       — tabular numeric figures
-const newsreader = Newsreader({
-  subsets: ['latin'],
+//  - Newsreader    — editorial / serif headlines + article body
+//  - Inter         — UI sans-serif (fallback for body)
+//  - IBM Plex Mono — tabular numeric figures
+// Self-hosted (files from the @fontsource packages, OFL texts next to them) so
+// that a build never depends on fonts.googleapis.com. The latin-ext files load
+// only when a page has such a letter (ğ, ł, ş); globals.css joins the two parts
+// into --font-inter and --font-newsreader.
+const newsreader = localFont({
+  src: './fonts/newsreader-latin-wght-normal.woff2',
+  weight: '400 700',
   display: 'swap',
-  variable: '--font-newsreader',
-  weight: ['400', '500', '600', '700'],
+  variable: '--font-newsreader-latin',
+  adjustFontFallback: 'Times New Roman',
+  declarations: [{ prop: 'unicode-range', value: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD' }],
 })
 
-const inter = Inter({
-  subsets: ['latin'],
+const newsreaderExt = localFont({
+  src: './fonts/newsreader-latin-ext-wght-normal.woff2',
+  weight: '400 700',
   display: 'swap',
-  variable: '--font-inter',
-  weight: ['400', '500', '600', '700'],
+  variable: '--font-newsreader-ext',
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: 'unicode-range', value: 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF' }],
 })
 
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
+const inter = localFont({
+  src: './fonts/inter-latin-wght-normal.woff2',
+  weight: '400 700',
+  display: 'swap',
+  variable: '--font-inter-latin',
+  adjustFontFallback: 'Arial',
+  declarations: [{ prop: 'unicode-range', value: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD' }],
+})
+
+const interExt = localFont({
+  src: './fonts/inter-latin-ext-wght-normal.woff2',
+  weight: '400 700',
+  display: 'swap',
+  variable: '--font-inter-ext',
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: 'unicode-range', value: 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF' }],
+})
+
+const plexMono = localFont({
+  src: [
+    { path: './fonts/ibm-plex-mono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/ibm-plex-mono-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/ibm-plex-mono-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-plex-mono',
-  weight: ['400', '500', '600'],
+  declarations: [{ prop: 'unicode-range', value: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD' }],
 })
 
 export const metadata: Metadata = {
@@ -139,7 +170,7 @@ export default function RootLayout({
         {/* Pre-hydration theme bootstrap — prevents flash of incorrect theme */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${inter.variable} ${plexMono.variable} antialiased`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${newsreaderExt.variable} ${inter.variable} ${interExt.variable} ${plexMono.variable} antialiased`}>
         <Providers>
           <OrganizationJsonLd />
           <WebSiteJsonLd />
