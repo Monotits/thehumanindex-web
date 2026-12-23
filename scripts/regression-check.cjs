@@ -32,6 +32,8 @@ const files = [
   'src/lib/groups/catalog.ts',
   'src/lib/groups/derive.ts',
   'src/lib/layoffs.ts',
+  'src/lib/decompose/index.ts',
+  'src/lib/pulse/scoreNote.ts',
 ];
 try {
   try {
@@ -376,6 +378,66 @@ try {
   assert.equal(totalsSentence(t), '2,150 job cuts across 3 announcements in the last 30 days; 2 more without a headcount figure in our feed.');
   assert.equal(totalsSentence(layoffTotals([l('A', null, '2026-11-01'), l('B', 0, '2026-11-01')])),
     '2 layoff announcements in the last 30 days, none with a headcount figure in our feed.');
+  }
+
+  {
+  // 12. Score drivers: contributions rebuild the composite; shown + rest = total
+  const { contributionsByCountry, gapsVsAverage, splitDrivers, driversNote } = require(path.join(out, 'src/lib/decompose/index.js'));
+  const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
+  const NOW = yearsAgo(1);
+  // Real registry shape: every active indicator, one country without ai_nervousness
+  const META = { economic: 8, social: 7, mental: 8, technological: 2, environmental: 5 };
+  const ids = [...facts.ACTIVE_INDICATOR_IDS];
+  assert.equal(ids.length, Object.values(META).reduce((a, b) => a + b, 0));
+  let k = 0;
+  const registry = Object.entries(META).flatMap(([meta, n]) => ids.slice(k, (k += n)).map((id) => ({ id, meta_index: meta, weight_within_meta: id === 'housing_affordability' ? 0.5 : 1 })));
+  const codes = ['BR', 'AU', 'NO', 'US'];
+  const ms = codes.flatMap((countryCode, c) => ids
+    .filter((id) => !(countryCode === 'NO' && id === 'ai_nervousness'))
+    .map((indicatorId, i) => ({ countryCode, indicatorId, rawValue: 1, normalizedValue: (i * 37 + c * 53 + i * c * 11) % 101, referenceDate: i % 6 === 0 ? yearsAgo(4) : NOW, adapterId: 'worldBank' })));
+  const composed = composeCountryScores(ms, registry, codes);
+  const rows = composed.flatMap((x) => x.metaIndexes.map((y) => ({ country_code: x.countryCode, meta_index: y.metaIndex, value: y.value, weight: y.weight, raw_data: y.rawData })));
+  const contrib = contributionsByCountry(rows);
+  for (const x of composed) {
+    const d = gapsVsAverage(contrib, x.countryCode);
+    near(d.composite, x.compositeValue, 0.11); // composite is rounded twice (domain, total)
+    near(d.gaps.reduce((a, g) => a + g.gap, 0), d.total);
+    assert.ok(d.gaps.some((g) => g.indicatorId === 'ai_nervousness'));
+    const s = splitDrivers(d.gaps, d.total);
+    near(s.shown + s.rest, s.total);
+    const listed = new Set([...s.up, ...s.down].map((g) => g.indicatorId));
+    near(s.rest, d.gaps.filter((g) => !listed.has(g.indicatorId)).reduce((a, g) => a + g.gap, 0), 0.11);
+    assert.equal(s.missing, x.countryCode === 'NO' ? 1 : 0);
+  }
+  // Technological contributes with the weight the composite uses (0.11), not the base 0.20
+  const tech = composed[0].metaIndexes.find((y) => y.metaIndex === 'technological');
+  near(contrib.get('BR').get('ai_nervousness') + contrib.get('BR').get('screen_time'), 0.11 * tech.value, 0.01);
+
+  // The shown items (rounded) published for Brazil and Australia on 2026-12-23; the hidden ones are made up
+  const g = (gap, missing = false) => ({ indicatorId: `i${gap}`, contribution: 0, average: 0, gap, missing });
+  const br = splitDrivers([2.3, 1.8, 1.3, 1.3, 1.2, -1.4, -1.0, -0.9, -0.9, -0.8, -0.6].map((x) => g(x)), 2.3);
+  assert.equal(driversNote(br), 'Shown: +2.9; the remaining indicator adds −0.6; total +2.3 points.');
+  const au = splitDrivers([1.8, 1.5, 1.3, 0.7, 0.5, -1.4, -0.7, -0.7, -0.6, -0.5, -0.4, -0.4].map((x) => g(x)).concat(g(-2, true)), -0.8);
+  assert.equal(driversNote(au), 'Shown: +1.9; the remaining 3 indicators net −2.7 (1 without a value, counted as 0 against the average); total −0.8 points.');
+  assert.equal(driversNote(splitDrivers([g(1), g(-1)], 0)), 'Shown: all indicators; total 0.0 points.');
+
+  // 13. Pulse score notes follow the changelog
+  const { CHANGELOG, CURRENT_METHOD_VERSION, latestMethodologyChange } = require(path.join(out, 'src/lib/changelog/entries.js'));
+  const { methodVersionOn, pulseScoreNote, pulseListNote, shortDateUTC } = require(path.join(out, 'src/lib/pulse/scoreNote.js'));
+  assert.deepEqual(CHANGELOG.map((e) => e.date), CHANGELOG.map((e) => e.date).sort().reverse(), 'changelog must be newest first');
+  assert.equal(CHANGELOG[0].version, CURRENT_METHOD_VERSION);
+  assert.equal(methodVersionOn('2026-12-22T17:00:00Z'), '2.3');
+  assert.equal(methodVersionOn('2026-12-23T17:00:00Z'), null); // changed that day
+  const changed = latestMethodologyChange();
+  const shift = (n) => new Date(Date.parse(`${changed}T12:00:00Z`) + n * 864e5).toISOString();
+  const cur = { score: 35.8, computedAt: shift(0) };
+  assert.equal(pulseScoreNote(shift(-1), cur),
+    `Published ${shortDateUTC(shift(-1))} under methodology v${methodVersionOn(shift(-1))} (now v${CURRENT_METHOD_VERSION}); scores have since been recalculated. Composite as of ${shortDateUTC(changed)}: 35.8.`);
+  assert.match(pulseScoreNote(shift(0)), /the day methodology v[\d.]+ took effect/);
+  assert.doesNotMatch(pulseScoreNote(shift(-1), { score: 38.7, computedAt: shift(-1) }), /38\.7/); // not yet recalculated
+  assert.equal(pulseScoreNote(shift(1), cur), null);
+  assert.equal(pulseListNote([{ published_at: shift(1) }]), null);
+  assert.ok(pulseListNote([{ published_at: shift(1) }, { published_at: shift(-9) }]));
   }
 
   console.log('✓ regression checks passed');

@@ -1,16 +1,11 @@
 import Link from 'next/link';
-import { CHANGELOG, CURRENT_METHOD_VERSION } from '@/lib/changelog/entries';
-
-/** Date (YYYY-MM-DD) of the newest methodology change in the public changelog. */
-export function latestMethodologyChange(): string | null {
-  return CHANGELOG.filter(e => e.kind === 'methodology').map(e => e.date).sort().pop() ?? null;
-}
+import { CURRENT_METHOD_VERSION, latestMethodologyChange } from '@/lib/changelog/entries';
 
 /**
- * Shown on AI-written articles (Pulse, Research) published on or before the
+ * Shown on Research articles published on or before the
  * newest methodology change: the indicators, sources and figures they quote
  * may since have been revised or retired. Same-day articles count as "before"
- * because the changelog is dated by day.
+ * because the changelog is dated by day. Pulse uses lib/pulse/scoreNote.
  */
 export function MethodologyDriftNote({ publishedAt }: { publishedAt: string | null | undefined }) {
   const changed = latestMethodologyChange();

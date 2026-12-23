@@ -20,6 +20,7 @@ import { keyStats, nameList, spreadPhrase, statsSummary } from '@/lib/indicators
 import { rawPhrase } from '@/lib/compare/derive';
 import { bandFor, freshnessFor, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
 import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { pulseListNote } from '@/lib/pulse/scoreNote';
 import { catalogSourceLabel } from '@/lib/ui/sourceLabel';
 import { COUNTRY_COUNT } from '@/lib/siteFacts';
 
@@ -296,6 +297,7 @@ export default async function IndicatorPage({
 }) {
   const { id } = await params;
   const { indicator, values, trend, related } = await loadIndicator(id);
+  const relatedNote = pulseListNote(related);
 
   if (!indicator) notFound();
 
@@ -713,6 +715,7 @@ export default async function IndicatorPage({
               </li>
             ))}
           </ul>
+          {relatedNote && <p className="mt-4 text-xs text-foreground-subtle text-pretty">{relatedNote}</p>}
         </section>
       )}
 

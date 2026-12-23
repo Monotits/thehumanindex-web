@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { KeyFacts, longDateUTC, ordinal, type Fact } from '@/components/geo/KeyFacts';
 import { formatRaw } from '@/lib/share/rankings';
-import { CURRENT_METHOD_VERSION } from '@/lib/changelog/entries';
-import { latestMethodologyChange } from '@/components/editorial/MethodologyDriftNote';
+import { CURRENT_METHOD_VERSION, latestMethodologyChange } from '@/lib/changelog/entries';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
@@ -44,6 +43,7 @@ import {
 } from '@/lib/ui/tokens';
 import { getActiveLocale } from '@/lib/ui/locale';
 import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { pulseScoreNote } from '@/lib/pulse/scoreNote';
 import { catalogSourceLabel } from '@/lib/ui/sourceLabel';
 import { INDICATOR_COUNT } from '@/lib/siteFacts';
 
@@ -379,6 +379,7 @@ export default async function CountryDetailPage({
     country, composite, computedAt, metaValues, indicators, indicatorValues,
     latestPulse, pulseFallbackUsed, compositeHistory, compositeHistoryPoints,
   } = data;
+  const pulseNote = latestPulse ? pulseScoreNote(latestPulse.published_at, { score: composite, computedAt }) : null;
   const band = bandFor(composite);
   // Trend arrow ignores days before the latest methodology change (a method
   // change is not a change in conditions); the chart still shows them.
@@ -697,7 +698,7 @@ export default async function CountryDetailPage({
             className="group block rounded-lg border border-border bg-background-alt/30 hover:bg-background-alt p-7 transition-colors max-w-3xl"
           >
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-foreground-subtle mb-3">
-              <time dateTime={pulseSortDate(latestPulse)} className="tabular-nums">
+              <time dateTime={pulseSortDate(latestPulse)} className="tabular-nums font-medium text-foreground">
                 {pulseDateLabel(latestPulse)}
               </time>
             </div>
@@ -707,6 +708,7 @@ export default async function CountryDetailPage({
             <p className="text-foreground-muted text-base line-clamp-3 text-pretty">
               {makeExcerpt(latestPulse.body_markdown)}
             </p>
+            {pulseNote && <p className="mt-3 text-xs text-foreground-subtle text-pretty">{pulseNote}</p>}
           </Link>
         </section>
       )}

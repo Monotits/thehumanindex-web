@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import { getActiveLocale } from '@/lib/ui/locale';
 import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { pulseListNote, pulseScoreNote } from '@/lib/pulse/scoreNote';
 
 // ISR: content is English-only (getActiveLocale() is pinned), so nothing here
 // depends on the request. Cached pages answer crawlers in ~100ms instead of 1.5-2s.
@@ -99,6 +100,7 @@ export default async function PulsePage() {
   // Group: featured (latest 2) + monthly buckets
   const featured = pulses.slice(0, 2);
   const rest = pulses.slice(2);
+  const archiveNote = pulseListNote(rest);
 
   // Bucket by year-month
   const buckets = new Map<string, PulseRow[]>();
@@ -150,6 +152,7 @@ export default async function PulsePage() {
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-8">
             Archive
           </h2>
+          {archiveNote && <p className="-mt-6 mb-8 text-xs text-foreground-subtle text-pretty">{archiveNote}</p>}
           <div className="space-y-12">
             {monthKeys.map((ym) => {
               const items = buckets.get(ym)!;
@@ -200,6 +203,7 @@ function FeaturedPulse({
   pulse: PulseRow;
   country: CountryRow | undefined;
 }) {
+  const scoreNote = pulseScoreNote(pulse.published_at);
   return (
     <Link
       href={`/pulse/${pulse.slug}`}
@@ -224,7 +228,7 @@ function FeaturedPulse({
           <span>{pulse.country_code}</span>
         )}
         <span aria-hidden="true">·</span>
-        <time dateTime={pulseSortDate(pulse)} className="tabular-nums">
+        <time dateTime={pulseSortDate(pulse)} className="tabular-nums font-medium text-foreground">
           {pulseDateLabel(pulse)}
         </time>
       </div>
@@ -239,6 +243,7 @@ function FeaturedPulse({
           </p>
         ) : null;
       })()}
+      {scoreNote && <p className="mt-3 text-xs text-foreground-subtle text-pretty">{scoreNote}</p>}
     </Link>
   );
 }

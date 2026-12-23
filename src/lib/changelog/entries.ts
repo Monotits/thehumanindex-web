@@ -127,3 +127,8 @@ export const CHANGELOG: ChangeEntry[] = [
       'The label showed when the pipeline last ran, not when the data last changed. It now reads “Pipeline checked”, and a release calendar shows when each source publishes next.',
   },
 ];
+
+/** Date (YYYY-MM-DD) of the newest methodology change. */
+export function latestMethodologyChange(): string | null {
+  return CHANGELOG.filter(e => e.kind === 'methodology').map(e => e.date).sort().pop() ?? null;
+}

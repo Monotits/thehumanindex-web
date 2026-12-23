@@ -8,6 +8,7 @@ import { bandFor, META_LABELS, type MetaIndex } from '@/lib/ui/tokens';
 import { TOPIC_CATALOG, getTopicEntry, type TopicEntry } from '@/lib/ui/topic-catalog';
 import { getActiveLocale } from '@/lib/ui/locale';
 import { dedupePulses, pulseDateLabel } from '@/lib/pulse/weeks';
+import { pulseListNote } from '@/lib/pulse/scoreNote';
 import { PageViewBeacon } from '@/components/PageViewBeacon';
 import { BreadcrumbJsonLd } from '@/components/JsonLd';
 import { ShareButton } from '@/components/ui/ShareButton';
@@ -200,6 +201,7 @@ export default async function TopicPage({
 
   const locale = await getActiveLocale();
   const { indicators, ranking, pulses } = await loadTopic(entry, locale);
+  const pulsesNote = pulseListNote(pulses);
 
   return (
     <article className="min-h-screen">
@@ -379,6 +381,7 @@ export default async function TopicPage({
               </li>
             ))}
           </ul>
+          {pulsesNote && <p className="mt-4 text-xs text-foreground-subtle text-pretty">{pulsesNote}</p>}
         </section>
       )}
 

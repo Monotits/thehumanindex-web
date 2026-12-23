@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { KeyFacts, longDateUTC } from '@/components/geo/KeyFacts';
 import { DatasetJsonLd } from '@/components/JsonLd';
-import { latestMethodologyChange } from '@/components/editorial/MethodologyDriftNote';
+import { latestMethodologyChange } from '@/lib/changelog/entries';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import { StressBand } from '@/components/ui/StressBand';
@@ -12,6 +12,7 @@ import { NewsletterCTA } from '@/components/ui/NewsletterCTA';
 import { bandFor, META_INDEXES, META_LABELS, META_WEIGHT, type MetaIndex } from '@/lib/ui/tokens';
 import { getActiveLocale } from '@/lib/ui/locale';
 import { dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { pulseListNote, pulseScoreNote } from '@/lib/pulse/scoreNote';
 import { afterBreak, loadCompositeHistory, pointsToDenseSeries, trendSummary } from '@/lib/ui/history';
 import { LiveMovers } from '@/components/live/LiveMovers';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
@@ -56,6 +57,7 @@ interface PulsePreview {
 interface FeaturedPulse extends PulsePreview {
   body_markdown: string | null;
   fallbackUsed: boolean;
+  scoreNote: string | null;
 }
 
 interface LayoffPreview {
@@ -192,8 +194,16 @@ async function loadHomeData(locale: string) {
       .limit(60);
   }
   const allPulses = dedupePulses((pulsesRes.data ?? []) as Array<PulsePreview & { body_markdown: string | null }>);
+  const featuredNow = composites.find((c) => c.country_code === allPulses[0]?.country_code);
   const featured: FeaturedPulse | null = allPulses.length > 0
-    ? { ...allPulses[0], fallbackUsed: pulseFallback }
+    ? {
+        ...allPulses[0],
+        fallbackUsed: pulseFallback,
+        scoreNote: pulseScoreNote(
+          allPulses[0].published_at,
+          featuredNow && { score: featuredNow.score_value, computedAt: featuredNow.computed_at },
+        ),
+      }
     : null;
   const pulses = allPulses.slice(1, 5) as PulsePreview[];
 
@@ -292,6 +302,7 @@ export default async function HomePage() {
 
   const globalBand = bandFor(globalAvg);
   const layoffTotals30d = layoffTotals(layoffs);
+  const pulsesNote = pulseListNote(pulses);
 
   return (
     <div className="min-h-screen">
@@ -424,7 +435,7 @@ export default async function HomePage() {
                   </span>
                 </div>
                 <div className="text-xs text-foreground-subtle tabular-nums">
-                  <time dateTime={pulseSortDate(featured)}>
+                  <time dateTime={pulseSortDate(featured)} className="font-medium text-foreground">
                     {pulseDateLabel(featured)}
                   </time>
                   {' · '}
@@ -441,6 +452,9 @@ export default async function HomePage() {
                   <p className="mt-6 font-serif text-lg sm:text-xl text-foreground-muted text-pretty leading-relaxed max-w-prose-wide">
                     {makeExcerpt(featured.body_markdown)}
                   </p>
+                  {featured.scoreNote && (
+                    <p className="mt-4 text-xs text-foreground-subtle text-pretty">{featured.scoreNote}</p>
+                  )}
                   <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-foreground border-b border-foreground/30 pb-0.5 group-hover:border-foreground transition-colors">
                     Read the full analysis →
                   </span>
@@ -561,6 +575,7 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
+          {pulsesNote && <p className="mt-4 text-xs text-foreground-subtle text-pretty">{pulsesNote}</p>}
         </section>
       )}
 

@@ -4,10 +4,10 @@ import { createClient } from '@supabase/supabase-js';
 import { renderMarkdown } from '@/lib/ui/markdown';
 import { getActiveLocale } from '@/lib/ui/locale';
 import { coveredWeek, dedupePulses, pulseDateLabel, pulseSortDate } from '@/lib/pulse/weeks';
+import { pulseScoreNote, shortDateUTC } from '@/lib/pulse/scoreNote';
 import { NewsletterCTA } from '@/components/ui/NewsletterCTA';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { ShareCardButton } from '@/components/share-card/ShareCardButton';
-import { MethodologyDriftNote } from '@/components/editorial/MethodologyDriftNote';
 import { bandFor, BAND_LABELS } from '@/lib/ui/tokens';
 import { ArticleJsonLd, BreadcrumbJsonLd } from '@/components/JsonLd';
 
@@ -106,15 +106,17 @@ async function loadPulse(slug: string, locale: string) {
   // the current ranking. Skip for 'global' Pulses which don't have a single
   // composite to compare against.
   let liveComposite: number | null = null;
+  let liveComputedAt: string | null = null;
   if (pulse.country_code && pulse.country_code !== 'global') {
     try {
       const liveRes = await sb
         .from('v_country_latest_composite')
-        .select('score_value')
+        .select('score_value, computed_at')
         .eq('country_code', pulse.country_code)
         .maybeSingle();
-      const v = (liveRes.data as { score_value: number } | null)?.score_value;
-      liveComposite = typeof v === 'number' ? v : null;
+      const live = liveRes.data as { score_value: number; computed_at: string } | null;
+      liveComposite = typeof live?.score_value === 'number' ? live.score_value : null;
+      liveComputedAt = live?.computed_at ?? null;
     } catch {
       liveComposite = null;
     }
@@ -127,6 +129,7 @@ async function loadPulse(slug: string, locale: string) {
       .filter((r) => r.slug !== pulse.slug && (!coveredWeek(r) || coveredWeek(r) !== coveredWeek(pulse)))
       .slice(0, 3),
     liveComposite,
+    liveComputedAt,
   };
 }
 
@@ -151,7 +154,7 @@ export default async function PulseReaderPage({
 }) {
   const { slug } = await params;
   const locale = await getActiveLocale();
-  const { pulse, country, related, liveComposite } = await loadPulse(slug, locale);
+  const { pulse, country, related, liveComposite, liveComputedAt } = await loadPulse(slug, locale);
 
   if (!pulse) notFound();
 
@@ -160,7 +163,9 @@ export default async function PulseReaderPage({
   const readingMin = approximateReadingMinutes(pulse.body_markdown);
   const liveBand = bandFor(liveComposite);
   const liveBandLabel = liveBand ? BAND_LABELS[liveBand] : null;
-  const showLiveStrip = country != null && liveComposite != null && liveBand != null;
+  // Written under an older methodology: one note replaces the live strip.
+  const scoreNote = pulseScoreNote(pulse.published_at, { score: liveComposite ?? null, computedAt: liveComputedAt ?? null });
+  const showLiveStrip = !scoreNote && country != null && liveComposite != null && liveBand != null;
 
   const excerpt = pulse.body_markdown ? pulse.body_markdown.replace(/[#*_>`\[\]()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
 
@@ -261,7 +266,18 @@ export default async function PulseReaderPage({
             time, but the underlying pipeline keeps moving. Surface the
             current live score so readers can never be misled by editorial
             sticking to a stale number. */}
-        <MethodologyDriftNote publishedAt={pulse.published_at} />
+        {scoreNote && (
+          <p className="mb-6 border-l-2 border-border pl-3 text-sm text-foreground-muted text-pretty">
+            {scoreNote}{' '}
+            <Link href="/changelog" className="underline underline-offset-2">What changed</Link>
+            {country && (
+              <>
+                {' · '}
+                <Link href={`/country/${country.code.toLowerCase()}`} className="underline underline-offset-2">{country.name} today</Link>
+              </>
+            )}
+          </p>
+        )}
         {showLiveStrip && (
           <aside
             className="mb-8 rounded-lg border border-border bg-background-alt/40 px-4 py-3 text-sm text-foreground-muted flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2"
@@ -276,7 +292,7 @@ export default async function PulseReaderPage({
             </div>
             <div className="flex items-baseline gap-2 shrink-0">
               <span className="text-xs uppercase tracking-wider text-foreground-subtle">
-                Live now
+                {liveComputedAt ? `As of ${shortDateUTC(liveComputedAt)}` : 'Latest'}
               </span>
               <span
                 className="font-mono tabular-nums text-lg font-semibold"
