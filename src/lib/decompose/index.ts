@@ -74,3 +74,48 @@ export function gapsVsAverage(all: Map<string, Contributions>, country: string):
   gaps.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
   return { gaps, total: composite - avgComposite, avgComposite, composite };
 }
+
+const round1 = (x: number) => Math.round(x * 10) / 10;
+
+export interface DriverSplit {
+  up: Gap[];
+  down: Gap[];
+  /** Indicators without a value for this country. */
+  missing: number;
+  /** Indicators not listed, `missing` included. */
+  others: number;
+  /** Points to one decimal; shown + rest = total. */
+  shown: number;
+  rest: number;
+  total: number;
+}
+
+/**
+ * The indicators to list and what the unlisted ones add up to. The largest
+ * gaps can sum to more than the total, or to the opposite sign: the unlisted
+ * ones then offset them. `total` is the published composite minus the average.
+ */
+export function splitDrivers(gaps: Gap[], total: number, perSide = 5): DriverSplit {
+  // Missing data is not a driver: a country without a value would otherwise
+  // show that indicator as "holding the score down".
+  const up = gaps.filter(g => !g.missing && g.gap > 0.05).sort((a, b) => b.gap - a.gap).slice(0, perSide);
+  const down = gaps.filter(g => !g.missing && g.gap < -0.05).sort((a, b) => a.gap - b.gap).slice(0, perSide);
+  const shown = round1([...up, ...down].reduce((a, g) => a + g.gap, 0));
+  const t = round1(total);
+  return {
+    up, down,
+    missing: gaps.filter(g => g.missing).length,
+    others: gaps.length - up.length - down.length,
+    shown, rest: round1(t - shown), total: t,
+  };
+}
+
+const points = (x: number) => (x === 0 ? '0.0' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`);
+
+/** "Shown: +2.9; the remaining 19 indicators net −0.6; total +2.3 points." */
+export function driversNote({ shown, rest, total, others, missing }: DriverSplit): string {
+  if (others === 0) return `Shown: all indicators; total ${points(total)} points.`;
+  const which = others === 1 ? 'the remaining indicator adds' : `the remaining ${others} indicators net`;
+  const without = missing > 0 ? ` (${missing} without a value, counted as 0 against the average)` : '';
+  return `Shown: ${points(shown)}; ${which} ${points(rest)}${without}; total ${points(total)} points.`;
+}
