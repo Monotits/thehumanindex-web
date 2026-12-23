@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { bandFor } from '@/lib/ui/tokens';
 
 export interface AnnualPoint {
   year: number;
@@ -37,8 +36,8 @@ export function AnnualHistoryChart({
   const y = (v: number) => padT + innerH - ((v - yMin) / (yMax - yMin)) * innerH;
 
   const latest = pts[pts.length - 1];
-  const band = bandFor(latest.value);
-  const stroke = band ? `var(--band-${band})` : 'var(--foreground)';
+  // Neutral on purpose: band colours belong to the full composite, not to this series.
+  const stroke = 'var(--foreground)';
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
   const yTicks = Array.from({ length: Math.floor((yMax - yMin) / 5) + 1 }, (_, i) => yMin + i * 5).filter((v, _, a) => a.length <= 7 || v % 10 === 0);
   const xTicks = pts.map((p, i) => ({ p, i })).filter(({ p, i }) => i === 0 || i === pts.length - 1 || p.year % 5 === 0);

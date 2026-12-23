@@ -2,17 +2,15 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { StressBand } from '@/components/ui/StressBand';
-import type { StressBand as Band } from '@/lib/ui/tokens';
 
 export interface StructuralExplorerRow {
-  iso2: string; name: string; flag: string; region: string; income: string; score: number; band: Band; rank: number;
+  iso2: string; name: string; flag: string; region: string; income: string;
 }
 interface Option { id: string; label: string }
 
-/** Structural-only countries with region / income filters. Server-rendered unfiltered, so every link is in the HTML. */
-export function StructuralExplorer({ rows, regions, incomes, total }: {
-  rows: StructuralExplorerRow[]; regions: Option[]; incomes: Option[]; total: number;
+/** Structural-only countries, alphabetical, with region / income filters. Server-rendered unfiltered, so every link is in the HTML. */
+export function StructuralExplorer({ rows, regions, incomes }: {
+  rows: StructuralExplorerRow[]; regions: Option[]; incomes: Option[];
 }) {
   const [region, setRegion] = useState('');
   const [income, setIncome] = useState('');
@@ -51,9 +49,6 @@ export function StructuralExplorer({ rows, regions, incomes, total }: {
               <Link href={`/country/${r.iso2.toLowerCase()}`} prefetch={false} className="group flex items-center gap-3 py-2.5">
                 <span aria-hidden="true">{r.flag}</span>
                 <span className="flex-1 min-w-0 truncate text-sm font-medium group-hover:underline underline-offset-2 decoration-foreground-subtle/40">{r.name}</span>
-                <span className="text-xs text-foreground-subtle tabular-nums" title={`Rank among ${total} countries with the structural index`}>#{r.rank}</span>
-                <span className="font-mono tabular-nums text-sm font-semibold">{r.score.toFixed(1)}</span>
-                <StressBand band={r.band} score={null} showScore={false} variant="pill" size="sm" />
               </Link>
             </li>
           ))}

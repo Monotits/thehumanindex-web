@@ -19,21 +19,21 @@ export async function StructuralSection() {
             {rows.length} more countries, on World Bank data alone
           </h2>
           <p className="text-foreground-muted text-pretty mb-3">
-            These countries do not have the full index shown above. They have the {snap.year} structural index, a separate and narrower
-            0–100 score built from up to {HSI_INPUTS_TOTAL} World Bank series. The two scores are not interchangeable.
+            These countries do not have the full index shown above. Each has a structural index instead: its own time series up to {snap.year},
+            built from up to {HSI_INPUTS_TOTAL} World Bank series. It shows change within a country. It does not support comparisons between
+            countries, so this list is alphabetical and carries no scores.
           </p>
           <CoverageLine count={snap.count} />
           <p className="mt-2 text-sm">
             <Link href="/countries/structural" className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground text-foreground-muted">
-              Structural ranking of all {snap.count} countries →
+              All {snap.count} countries by region →
             </Link>
           </p>
         </div>
         <StructuralExplorer
-          rows={rows.map(r => ({ iso2: r.iso2, name: r.name, flag: flagFor(r.iso2), region: r.region, income: r.income, score: r.score, band: r.band, rank: r.rank }))}
+          rows={rows.map(r => ({ iso2: r.iso2, name: r.name, flag: flagFor(r.iso2), region: r.region, income: r.income }))}
           regions={REGION_IDS.filter(id => rows.some(r => r.region === id)).map(id => ({ id, label: REGION_LABELS[id] }))}
           incomes={INCOME_IDS.filter(id => rows.some(r => r.income === id)).map(id => ({ id, label: INCOME_LABELS[id] }))}
-          total={snap.count}
         />
       </div>
     </section>

@@ -60,6 +60,8 @@ const nextConfig = {
       { source: '/glossary/ai-work-displacement',  destination: '/glossary/ai-displacement', permanent: true },
       { source: '/glossary/social-unrest',         destination: '/glossary/social-stress',   permanent: true },
       { source: '/glossary/public-sentiment',      destination: '/glossary',                 permanent: true },
+      // Regional structural rankings retired: levels are not comparable between countries.
+      { source: '/countries/structural/:region',   destination: '/countries/structural',     permanent: true },
       // Retired locale prefixes — see comment above.
       ...localeRedirects,
     ]

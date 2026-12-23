@@ -37,7 +37,6 @@ export async function GET(request: Request) {
       revalidatePath('/country/[code]', 'page');
       revalidatePath('/countries');
       revalidatePath('/countries/structural');
-      revalidatePath('/countries/structural/[region]', 'page');
       revalidatePath('/sitemap.xml');
     }
     return NextResponse.json({ ok: true, duration_ms: Date.now() - started, ...result, next: result.done ? null : 'call again to continue' });

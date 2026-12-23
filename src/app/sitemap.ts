@@ -143,11 +143,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // ── Structural index: rankings + structural-only countries (published scores only) ──
-  const { loadStructuralSnapshot, publishedRegions } = await import('@/lib/history/structural');
+  // ── Structural index: directory + structural-only countries (published scores only) ──
+  const { loadStructuralSnapshot } = await import('@/lib/history/structural');
   const structural = await loadStructuralSnapshot().catch(() => null);
   if (structural) {
-    const paths = ['/countries/structural', ...publishedRegions(structural).map(r => `/countries/structural/${r}`),
+    const paths = ['/countries/structural',
       ...structural.rows.filter(r => !r.full).map(r => `/country/${r.iso2.toLowerCase()}`)];
     for (const path of paths) out.push({ url: `${BASE}${path}`, changeFrequency: 'monthly', priority: 0.6 });
   }

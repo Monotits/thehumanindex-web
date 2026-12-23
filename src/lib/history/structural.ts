@@ -1,7 +1,7 @@
 /**
- * Read side of the structural index: one snapshot of the latest year for all
- * published countries (the 25 full-index countries included), and the detail
- * for a single country. Nothing here invents numbers: missing data → null,
+ * Read side of the structural index: the list of published countries
+ * (the 25 full-index countries included, without scores: levels are not
+ * comparable between countries), and the time series of a single country. Nothing here invents numbers: missing data → null,
  * and callers render nothing / notFound().
  */
 
@@ -9,9 +9,10 @@ import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { MetaIndex } from '@/lib/ui/tokens';
 import { INDICATOR_TO_WB_CODE } from '@/lib/indicators/sources/worldBank';
-import { CARRY_FORWARD_YEARS } from './annual';
+import { CARRY_FORWARD_YEARS, HSI_START_YEAR, type HistoricalObservation } from './annual';
 import { loadHistorical, type HistoricalPoint } from './present';
-import { buildSnapshot, contiguousTail, type ScoreRow, type StructuralRow, type StructuralSnapshot } from './snapshot';
+import { boundOf, horizons, usedInYear, type Bound, type Horizon } from './profile';
+import { buildSnapshot, contiguousTail, type ScoreRow, type StructuralSnapshot } from './snapshot';
 import { economyFor, type Economy } from './universe';
 
 export * from './snapshot';
@@ -61,14 +62,24 @@ export interface StructuralInput {
   year: number | null;
   stress: number | null;
   carried: boolean;
+  /** End of the 0-100 scale the value sits at or beyond. */
+  bound: Bound;
+  /** First observation since 2000, when it is older than the one used. */
+  first: { year: number; value: number } | null;
 }
 
 export interface StructuralCountry {
   economy: Economy;
-  row: StructuralRow;
-  snapshot: StructuralSnapshot;
+  /** Last published year. */
+  year: number;
+  /** Countries with a published structural index, for the coverage line only. */
+  count: number;
+  /** Consecutive scored years, oldest first; the last one is `year`. Never empty. */
   history: HistoricalPoint[];
+  horizons: Horizon[];
   inputs: StructuralInput[];
+  /** All annual observations of this country. */
+  observations: HistoricalObservation[];
 }
 
 export const loadStructuralCountry = cache(async (code: string): Promise<StructuralCountry | null> => {
@@ -76,31 +87,40 @@ export const loadStructuralCountry = cache(async (code: string): Promise<Structu
   if (!economy) return null;
   const sb = readClient();
   const snapshot = await loadStructuralSnapshot();
-  const row = snapshot?.rows.find(r => r.iso2 === economy.iso2);
-  if (!sb || !snapshot || !row) return null;
+  if (!sb || !snapshot || !snapshot.rows.some(r => r.iso2 === economy.iso2)) return null;
+  const { year } = snapshot;
 
-  const [history, iRes, vRes] = await Promise.all([
+  const [allYears, iRes, vRes] = await Promise.all([
     loadHistorical(sb, economy.iso2),
-    sb.from('indicators').select('id, name, meta_index, unit, display_order').eq('active', true).order('display_order'),
+    sb.from('indicators').select('id, name, meta_index, unit, display_order, weight_within_meta, normalize_low, normalize_high, normalize_invert')
+      .eq('active', true).order('display_order'),
+    // 16 series × ~31 years stays under the 1000-row page cap.
     sb.from('historical_indicator_values').select('indicator_id, year, raw_value, normalized_value')
       .eq('country_code', economy.iso2)
-      .gte('year', snapshot.year - CARRY_FORWARD_YEARS).lte('year', snapshot.year)
+      .gte('year', HSI_START_YEAR - CARRY_FORWARD_YEARS).lte('year', year)
       .order('year', { ascending: true }),
   ]);
   if (iRes.error || vRes.error) return fail(`structural inputs: ${(iRes.error ?? vRes.error)!.message}`);
+  const history = contiguousTail(allYears, year);
+  // loadHistorical is fail-soft; the snapshot says this country is published, so empty means a failed read.
+  if (history.length === 0) return fail('structural history: no rows');
 
-  // Same selection rule as composeHistory: the latest observation wins, and a
-  // latest observation without a stress score is not replaced by an older one.
-  const latest = new Map((vRes.data ?? []).map(v => [v.indicator_id as string, v]));
-  const inputs = (iRes.data ?? []).filter(i => INDICATOR_TO_WB_CODE[i.id]).map((i): StructuralInput => {
-    const v = latest.get(i.id);
+  const registry = (iRes.data ?? []).filter(i => INDICATOR_TO_WB_CODE[i.id]);
+  const observations = (vRes.data ?? []).map((v): HistoricalObservation => ({
+    countryCode: economy.iso2, indicatorId: v.indicator_id, year: v.year, rawValue: Number(v.raw_value),
+    normalizedValue: v.normalized_value === null ? null : Number(v.normalized_value),
+  }));
+  const used = usedInYear(observations, year);
+  const inputs = registry.map((i): StructuralInput => {
+    const v = used.get(i.id);
+    const first = observations.find(o => o.indicatorId === i.id && o.year >= HSI_START_YEAR);
     return {
       id: i.id, name: i.name, meta: i.meta_index, unit: i.unit, wbCode: INDICATOR_TO_WB_CODE[i.id],
-      value: v ? Number(v.raw_value) : null,
-      year: v ? v.year : null,
-      stress: v && v.normalized_value !== null ? Number(v.normalized_value) : null,
-      carried: !!v && v.year < snapshot.year,
+      value: v?.rawValue ?? null, year: v?.year ?? null, stress: v?.normalizedValue ?? null,
+      carried: !!v && v.year < year,
+      bound: v ? boundOf(v.rawValue, i) : null,
+      first: v && first && first.year < v.year ? { year: first.year, value: first.rawValue } : null,
     };
   });
-  return { economy, row, snapshot, history: contiguousTail(history, snapshot.year), inputs };
+  return { economy, year, count: snapshot.count, history, horizons: horizons(history, observations, registry), inputs, observations };
 });

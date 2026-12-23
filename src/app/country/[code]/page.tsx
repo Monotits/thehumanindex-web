@@ -21,7 +21,7 @@ import { loadHistorical, biggestJump } from '@/lib/history/present';
 import { eventsFor } from '@/lib/history/events';
 import { isFullIndexCountry } from '@/lib/history/universe';
 import { StructuralCountryPage, structuralMetadata } from '@/components/structural/StructuralCountryPage';
-import { StructuralRankNote } from '@/components/structural/StructuralRankNote';
+import { LEVEL_NOTE } from '@/lib/history/profile';
 import { adapterMeta } from '@/lib/indicators/adapterRegistry';
 import { StressBand } from '@/components/ui/StressBand';
 import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
@@ -607,7 +607,7 @@ export default async function CountryDetailPage({
             </p>
           </div>
           <AnnualHistoryChart data={historyPoints} highlight={jump} annotations={eventsFor(country.code)} />
-          <StructuralRankNote code={country.code} name={country.name} />
+          <p className="mt-4 text-sm text-foreground-muted max-w-2xl text-pretty">{LEVEL_NOTE}</p>
           <p className="mt-3 text-xs text-foreground-subtle">
             Source: World Bank Open Data (CC BY 4.0) ·{' '}
             <Link href="/methodology#historical-series" className="underline decoration-foreground-subtle/40 underline-offset-2 hover:text-foreground">how it is built</Link>

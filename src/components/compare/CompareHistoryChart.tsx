@@ -5,7 +5,9 @@ import { SERIES } from './series';
 
 export interface ComparePoint { year: number; a: number | null; b: number | null }
 
-/** Two annual historical-index lines on one axis (same geometry as AnnualHistoryChart). */
+const signed = (v: number, digits: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}`;
+
+/** Change of each country's historical index since the first shared year (both lines start at 0). */
 export function CompareHistoryChart({ data, nameA, nameB }: { data: ComparePoint[]; nameA: string; nameB: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const vals = data.flatMap(d => [d.a, d.b]).filter((v): v is number => v !== null);
@@ -13,8 +15,9 @@ export function CompareHistoryChart({ data, nameA, nameB }: { data: ComparePoint
 
   const width = 800, height = 280, padL = 36, padR = 16, padT = 14, padB = 24;
   const innerW = width - padL - padR, innerH = height - padT - padB;
-  const yMin = Math.max(0, Math.floor((Math.min(...vals) - 5) / 5) * 5);
-  const yMax = Math.min(100, Math.ceil((Math.max(...vals) + 5) / 5) * 5);
+  const step = Math.max(...vals) - Math.min(...vals) > 30 ? 10 : 5; // multiples of the step, so 0 is always a gridline
+  const yMin = Math.floor((Math.min(...vals) - 2) / step) * step;
+  const yMax = Math.ceil((Math.max(...vals) + 2) / step) * step;
   const x = (i: number) => padL + (i * innerW) / (data.length - 1);
   const y = (v: number) => padT + innerH - ((v - yMin) / (yMax - yMin)) * innerH;
   const path = (k: 'a' | 'b') => {
@@ -27,7 +30,6 @@ export function CompareHistoryChart({ data, nameA, nameB }: { data: ComparePoint
       return cmd;
     }).join(' ');
   };
-  const step = yMax - yMin > 35 ? 10 : 5;
   const yTicks = Array.from({ length: Math.floor((yMax - yMin) / step) + 1 }, (_, i) => yMin + i * step);
   const last = data.length - 1;
   const xTicks = data.map((d, i) => ({ d, i })).filter(({ d, i }) => i === 0 || i === last || (d.year % 5 === 0 && last - i > 1));
@@ -48,7 +50,7 @@ export function CompareHistoryChart({ data, nameA, nameB }: { data: ComparePoint
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-auto select-none"
           role="img"
-          aria-label={`Historical structural index of ${nameA} and ${nameB}, ${data[0].year}–${data[last].year}; values in the table below`}
+          aria-label={`Change in the historical structural index of ${nameA} and ${nameB}, in points, ${data[0].year}–${data[last].year}; values in the table below`}
           onMouseMove={e => {
             const r = e.currentTarget.getBoundingClientRect();
             const i = Math.round((((e.clientX - r.left) / r.width) * width - padL) / innerW * last);
@@ -58,8 +60,8 @@ export function CompareHistoryChart({ data, nameA, nameB }: { data: ComparePoint
         >
           {yTicks.map(v => (
             <g key={v}>
-              <line x1={padL} x2={padL + innerW} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth="0.5" />
-              <text x={padL - 6} y={y(v) + 3} textAnchor="end" fontSize="10" fontFamily="var(--font-plex-mono), monospace" fill="var(--foreground-subtle)">{v}</text>
+              <line x1={padL} x2={padL + innerW} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--foreground-subtle)' : 'var(--border)'} strokeWidth="0.5" />
+              <text x={padL - 6} y={y(v) + 3} textAnchor="end" fontSize="10" fontFamily="var(--font-plex-mono), monospace" fill="var(--foreground-subtle)">{signed(v, 0)}</text>
             </g>
           ))}
           {xTicks.map(({ d, i }) => (
@@ -82,7 +84,7 @@ export function CompareHistoryChart({ data, nameA, nameB }: { data: ComparePoint
             {series.map(s => (
               <div key={s.k} className="flex items-center gap-2 text-foreground-muted">
                 <span className={`inline-block h-2 w-2 rounded-full ${s.c.bg}`} aria-hidden="true" />
-                {s.name} <span className="font-mono tabular-nums text-foreground">{h[s.k]?.toFixed(1) ?? '—'}</span>
+                {s.name} <span className="font-mono tabular-nums text-foreground">{h[s.k] === null ? '—' : signed(h[s.k]!, 1)}</span>
               </div>
             ))}
           </div>

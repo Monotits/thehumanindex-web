@@ -18,6 +18,7 @@ import {
 } from '@/lib/compare/derive';
 import { loadOverview, loadPair, type CompareCountry, type CompareIndicator, type CompareValue } from '@/lib/compare/load';
 import { allPairSlugs, fallbackName, nearestRanked, pairSlug, parsePair } from '@/lib/compare/pairs';
+import { changeWords, signed } from '@/lib/history/profile';
 import { formatRaw } from '@/lib/share/rankings';
 import { bandFor, META_INDEXES, META_LABELS, META_WEIGHT } from '@/lib/ui/tokens';
 
@@ -91,10 +92,17 @@ export default async function ComparePairPage({ params }: Params) {
   const url = `https://thehumanindex.org/compare/${pair.slug}`;
   const title = `${a.name} vs ${b.name}`;
 
-  // ── Historical overlay (only years both or either country has) ──
+  // ── Historical overlay: change against each country's own value in the first year both have.
+  // Structural levels are not comparable between countries, so they are never put side by side. ──
   const histA = new Map(a.history.map(h => [h.year, h.composite])), histB = new Map(b.history.map(h => [h.year, h.composite]));
-  const points: ComparePoint[] = [...new Set([...histA.keys(), ...histB.keys()])].sort((x, y) => x - y)
-    .map(year => ({ year, a: histA.get(year) ?? null, b: histB.get(year) ?? null }))
+  const years = [...new Set([...histA.keys(), ...histB.keys()])].sort((x, y) => x - y);
+  const base = years.find(y => typeof histA.get(y) === 'number' && typeof histB.get(y) === 'number');
+  const since = (h: Map<number, number | null>, year: number) => {
+    const v = h.get(year) ?? null;
+    return v === null || base === undefined ? null : round1(v - h.get(base)!);
+  };
+  const points: ComparePoint[] = years.filter(y => base !== undefined && y >= base)
+    .map(year => ({ year, a: since(histA, year), b: since(histB, year) }))
     .filter(p => p.a !== null || p.b !== null);
   const both = points.filter(p => p.a !== null && p.b !== null);
   const hFirst = both[0], hLast = both[both.length - 1];
@@ -341,9 +349,9 @@ export default async function ComparePairPage({ params }: Params) {
         <section id="history" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">Since {hFirst.year}</h2>
           <p className="text-foreground-muted max-w-2xl mb-6 text-pretty">
-            Historical structural index: {a.name} went from {hFirst.a!.toFixed(1)} to {hLast.a!.toFixed(1)} and {b.name} from{' '}
-            {hFirst.b!.toFixed(1)} to {hLast.b!.toFixed(1)} between {hFirst.year} and {hLast.year}. It is built only from indicators
-            with annual World Bank histories, so it is not the same number as the composite above.
+            Change in each country&apos;s historical structural index since {hFirst.year}, in points against its own starting value. By{' '}
+            {hLast.year}, {a.name} is {changeWords(hLast.a!)} and {b.name} {changeWords(hLast.b!)}. The index is built only from
+            indicators with annual World Bank histories. Its levels are not comparable between countries, so they are not shown side by side.
           </p>
           <CompareHistoryChart data={points} nameA={a.name} nameB={b.name} />
           <table className="mt-6 text-sm border-collapse w-full max-w-xl">
@@ -357,8 +365,8 @@ export default async function ComparePairPage({ params }: Params) {
               {histRows.map(p => (
                 <tr key={p.year} className="border-b border-border">
                   <th scope="row" className="text-left py-2 pr-3 font-normal tabular-nums">{p.year}</th>
-                  <td className="text-right py-2 pr-3 font-mono tabular-nums">{p.a!.toFixed(1)}</td>
-                  <td className="text-right py-2 pr-3 font-mono tabular-nums">{p.b!.toFixed(1)}</td>
+                  <td className="text-right py-2 pr-3 font-mono tabular-nums">{signed(p.a!)}</td>
+                  <td className="text-right py-2 pr-3 font-mono tabular-nums">{signed(p.b!)}</td>
                 </tr>
               ))}
             </tbody>
