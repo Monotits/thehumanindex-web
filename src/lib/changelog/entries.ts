@@ -19,6 +19,14 @@ export const CURRENT_METHOD_VERSION = '2.3';
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    date: '2026-12-23', version: '2.3', kind: 'fix',
+    title: 'Structural index: country rankings withdrawn, time series kept',
+    detail:
+      'One day after opening the structural index to all World Bank economies we removed its country ranking, regional rankings, group medians and stress bands. The 16 series and their bounds were calibrated on the 25 full-index countries. Elsewhere, young populations, low CO2, traditional biomass counted as renewable energy and under-reported suicide or alcohol use all read as low stress, so the order was not defensible: North Korea, for example, appeared among the least stressed countries. ' +
+      'The index is now published as a per-country time series only. Country pages lead with the change over time, name the series that started or stopped being available, and flag inputs that sit at a bound of the scale.',
+    effect: 'No score changed, in either index. Rankings, comparisons and group pages continue to use the full index for its 25 countries.',
+  },
+  {
     date: '2026-12-22', version: '2.3', kind: 'new',
     title: 'Country group averages',
     detail:

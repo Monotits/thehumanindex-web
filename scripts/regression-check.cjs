@@ -28,6 +28,7 @@ const files = [
   'src/lib/indicators/sources/referenceSeed.ts',
   'src/lib/history/snapshot.ts',
   'src/lib/history/structuralPipeline.ts',
+  'src/lib/history/profile.ts',
   'src/lib/groups/catalog.ts',
   'src/lib/groups/derive.ts',
   'src/lib/layoffs.ts',
@@ -188,7 +189,7 @@ try {
   assert.deepEqual(split.retired.map(r => r.source), ['ACLED', 'v2:imf']);
 
   {
-  // 9. Structural index: universe, coverage gate, composition, ranking
+  // 9. Structural index: universe, coverage gate, composition, within-country change
   const lib = (f) => require(path.join(out, `src/lib/history/${f}.js`));
   const { passesCoverage, DOMAIN_INPUTS, HSI_INPUTS_TOTAL } = lib('coverage');
   const { ECONOMIES, STRUCTURAL_ONLY, FULL_INDEX_CODES, economyFor } = lib('universe');
@@ -233,16 +234,85 @@ try {
   assert.equal(at('KE', 2014).composite, null);  // never back-filled
   assert.equal(at('AD', 2015).composite, null);  // 5 of 16 inputs → no score
 
-  const { buildSnapshot, contiguousTail, median } = lib('snapshot');
+  const { buildSnapshot, contiguousTail } = lib('snapshot');
   const sr = (country_code, year, composite) => ({ country_code, year, composite, meta: cov(6, 3, 4, 3) });
   assert.equal(buildSnapshot([sr('US', 2025, 30), sr('TR', 2025, 40)]), null); // structural backfill not run → nothing published
   const snap = buildSnapshot([sr('US', 2026, 31), sr('US', 2025, 30), sr('KE', 2025, 40), sr('GH', 2025, 40), sr('UG', 2025, 35), sr('XX', 2025, 90)]);
   assert.equal(snap.year, 2025);  // last year BOTH groups have
-  assert.deepEqual(snap.rows.map((r) => [r.iso2, r.rank]), [['GH', 1], ['KE', 1], ['UG', 3], ['US', 4]]);
+  // Alphabetical, and no score to sort by: structural levels are not comparable between countries.
+  assert.deepEqual(snap.rows.map((r) => r.iso2), ['GH', 'KE', 'UG', 'US']);
+  assert.deepEqual(Object.keys(snap.rows[0]).sort(), ['full', 'income', 'iso2', 'iso3', 'name', 'region']);
   assert.equal(snap.count, 4);
-  assert.equal(median([3, 1, 2, 10]), 2.5);
   assert.deepEqual(contiguousTail([{ year: 2021, composite: 1 }, { year: 2023, composite: 1 }, { year: 2024, composite: 1 }], 2024).map((p) => p.year), [2023, 2024]);
   assert.equal(economyFor('ke').iso3, 'KEN');
+
+  // 9b. A missing input is missing, never a neutral 50
+  const { domainScore } = lib('coverage');
+  const P = lib('profile');
+  const one = (id, value, year = 2020) => ({ countryCode: 'KE', indicatorId: id, year, rawValue: 1, normalizedValue: value });
+  const others = allIds.filter((id) => DOMAIN_OF[id] !== 'social').map((id) => one(id, 10));
+  const social = (...o) => composeStructural([...others, ...o], reg, ['KE'], 2020).find((s) => s.year === 2020);
+  const twoOfThree = social(one('fertility_rate', 20), one('adolescent_fertility_rate', 30));
+  assert.deepEqual(twoOfThree.meta.social, { value: 25, with_data: 2, total: 3 }); // homicide left out, not (20 + 30 + 50) / 3
+  assert.equal(domainScore(twoOfThree.meta, 'social'), 25);
+  const atBounds = social(one('fertility_rate', 0), one('adolescent_fertility_rate', 100));
+  assert.equal(atBounds.meta.social.value, 50);            // the published 50.0s: two inputs at opposite bounds
+  assert.equal(atBounds.meta.social.with_data, 2);
+  const oneOfThree = social(one('fertility_rate', 20));
+  assert.equal(domainScore(oneOfThree.meta, 'social'), null); // not enough data …
+  assert.equal(oneOfThree.composite, null);                   // … and no composite
+  const none = social();
+  assert.equal(none.meta.social.value, null);
+  assert.equal(none.composite, null);
+  assert.equal(social(one('fertility_rate', null), one('adolescent_fertility_rate', 30)).meta.social.with_data, 1);
+  assert.equal(domainScore({}, 'social'), null);
+
+  // 9c. Bounds are flagged on the stress scale, inverted series included
+  const b = (low, high, normalize_invert) => ({ normalize_low: low, normalize_high: high, normalize_invert });
+  assert.equal(P.boundOf(108, b(5, 60, false)), 'upper');
+  assert.equal(P.boundOf(5, b(5, 60, false)), 'lower');
+  assert.equal(P.boundOf(6, b(5, 60, false)), null);
+  assert.equal(P.boundOf(4.1, b(2.1, 1, true)), 'lower');  // high fertility reads as 0 stress
+  assert.equal(P.boundOf(0, b(60, 5, true)), 'upper');     // no renewables reads as 100
+
+  // 9d. Change over time, and the like-for-like change when the series set differs
+  const gini = one('gini_index', 100, 2020);
+  const base2010 = allIds.filter((id) => id !== 'gini_index').map((id) => one(id, VALUE[DOMAIN_OF[id]], 2010));
+  const now2020 = base2010.map((o) => ({ ...o, year: 2020 }));
+  const series = [...base2010, ...now2020, gini];
+  const pts = composeStructural(series, reg, ['KE'], 2020).filter((s) => s.year === 2010 || s.year === 2020);
+  const [hz] = P.horizons(pts, series, reg);
+  assert.deepEqual([hz.from, hz.to, hz.added, hz.dropped], [2010, 2020, ['gini_index'], []]);
+  assert.ok(hz.change > 0);
+  assert.deepEqual(hz.same, { change: 0, series: 15 });     // nothing but the new series moved
+  assert.equal(P.changeSentence('Kenya', { ...hz, start: 30, end: 26.8, change: -3.2, same: null }),
+    "Kenya's structural index is down 3.2 points since 2010 (30.0 in 2010, 26.8 in 2020).");
+  assert.equal(P.changeWords(0.04), 'unchanged');
+  assert.equal(P.signed(-0.04), '0.0');
+
+  // 9e. No cross-country ordering or band label may come back to the structural index
+  const fs = require('node:fs');
+  const under = (d) => readdirSync(path.join(root, d), { recursive: true }).map((f) => path.join(d, String(f))).filter((f) => /\.(tsx?|cjs)$/.test(f));
+  const structuralFiles = [
+    ...under('src/components/structural'), ...under('src/app/countries/structural'), ...under('src/lib/history'),
+    'src/lib/share/structuralCard.tsx', 'src/components/history/AnnualHistoryChart.tsx', 'src/components/compare/CompareHistoryChart.tsx',
+    'src/app/api/cron/history/structural/route.ts',
+  ];
+  const FORBIDDEN = /\brank(?:s|ed|ing|ings)?\b|\bordinal\b|(?:most|least|more|less)[ -]stressed|\bmedian|\bpeer|top[ -]10|bandFor|BAND_LABELS|StressBand|--band-|\b(?:low|moderate|elevated|high|critical) (?:band|stress)\b/i;
+  const back = [];
+  for (const f of structuralFiles) {
+    assert.ok(fs.existsSync(path.join(root, f)), `${f} moved: update this check`);
+    readFileSync(path.join(root, f), 'utf8').split('\n').forEach((line, i) => { if (FORBIDDEN.test(line.replace('@/lib/share/rankings', ''))) back.push(`${f}:${i + 1}: ${line.trim()}`); });
+  }
+  assert.deepEqual(back, [], 'the structural index must not order countries or label a level');
+  const llms = readFileSync(path.join(root, 'public/llms.txt'), 'utf8');
+  assert.doesNotMatch(llms, /structural (?:index )?rank/i);
+  assert.match(llms, /not comparable between countries/);
+  // The standing note is on every surface that shows a structural level
+  for (const f of ['src/components/structural/StructuralCountryPage.tsx', 'src/app/countries/structural/page.tsx', 'src/app/country/[code]/page.tsx']) {
+    assert.match(readFileSync(path.join(root, f), 'utf8'), /\{LEVEL_NOTE\}/, f);
+  }
+  assert.match(P.LEVEL_NOTE, new RegExp(`^Levels are not comparable between countries: the bounds were calibrated on the ${facts.COUNTRY_COUNT} full-index countries`));
   }
 
   {

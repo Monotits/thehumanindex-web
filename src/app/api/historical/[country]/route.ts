@@ -36,6 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ country:
     license: 'CC BY-NC 4.0 (scores); underlying values: World Bank Open Data, CC BY 4.0',
     attribution: 'The Human Index (thehumanindex.org), using World Bank Open Data',
     methodology: 'https://thehumanindex.org/methodology#historical-series',
+    comparability: 'Time series for this country only. Levels are not comparable between countries; read the change over time.',
     note: 'Not the live composite: built only from indicators with annual World Bank histories; the technological meta-index has no inputs. A null composite means too few World Bank series that year to publish a score (see /methodology#structural-coverage).',
     scores: scoresRes.data,
     ...(withIndicators ? { indicators: valuesRes.data } : {}),

@@ -2,7 +2,7 @@
  * Compute the structural index for the whole World Bank universe WITHOUT a
  * database, straight from api.worldbank.org, using the same code as the cron.
  *
- *   node scripts/structural-offline.cjs            coverage report + ranking
+ *   node scripts/structural-offline.cjs            coverage report (no ranking: levels are not comparable between countries)
  *   node scripts/structural-offline.cjs KE NG VN   also print every input of these countries, for checking by hand
  *
  * Bounds below mirror the `indicators` table after migration 036. Compare a
@@ -47,9 +47,15 @@ const REGISTRY = [
     const scores = composeStructural(obs, REGISTRY, ECONOMIES.map(e => e.iso2), endYear);
     const last = scores.filter(s => s.year === endYear);
     const snap = buildSnapshot(last.map(s => ({ country_code: s.countryCode, year: s.year, composite: s.composite, meta: s.meta })));
+    const at = (cc, y) => scores.find(s => s.countryCode === cc && s.year === y);
     console.log(`\n${endYear}: ${last.filter(s => s.composite !== null).length} of ${ECONOMIES.length} economies pass the coverage threshold`);
     console.log('Below threshold: ' + last.filter(s => s.composite === null).map(s => `${s.countryCode}(${s.indicatorsUsed})`).join(' '));
-    for (const r of snap.rows) console.log(`${String(r.rank).padStart(3)} ${r.iso2} ${r.score.toFixed(1).padStart(5)} ${r.band.padEnd(9)} ${r.inputs}/16 ${r.full ? 'full ' : '     '} ${r.name}`);
+    console.log('
+Alphabetical. first scored year -> latest, inputs used');
+    for (const r of snap.rows) {
+      const first = scores.find(s => s.countryCode === r.iso2 && s.composite !== null), l = at(r.iso2, endYear);
+      console.log(`${r.iso2} ${r.name.padEnd(34)} ${first.year}: ${first.composite.toFixed(1).padStart(5)}  ${endYear}: ${l.composite.toFixed(1).padStart(5)}  ${l.indicatorsUsed}/16 ${r.full ? 'full' : ''}`);
+    }
 
     for (const cc of process.argv.slice(2).map(a => a.toUpperCase())) {
       console.log(`\n${cc} ${JSON.stringify(last.find(s => s.countryCode === cc)?.meta)}`);

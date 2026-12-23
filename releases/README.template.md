@@ -22,7 +22,7 @@ The Human Index scores 25 countries from 0 to 100 on civilizational stress (high
 
 ### thehumanindex-historical.csv — historical structural index, 2000 onward (one row per country-year)
 
-Rebuilt for every year from the indicators with genuine annual histories at a single source (World Bank Open Data, 16 indicators), carried forward at most five years. Same bounds and weights as the composite; the technological domain has no historical data and is absent.
+Rebuilt for every year from the indicators with genuine annual histories at a single source (World Bank Open Data, 16 indicators), carried forward at most five years. Same bounds and weights as the composite; the technological domain has no historical data and is absent. A time series per country: levels are not comparable between countries, so read the change over time and do not order countries by it.
 
 | column | meaning |
 |---|---|

@@ -49,7 +49,7 @@ const ENDPOINTS = [
   {
     method: 'GET',
     path: '/api/historical/[country]',
-    description: 'Historical structural index, annual since 2000 (?indicators=1 adds World Bank inputs).',
+    description: 'Historical structural index of one country, annual since 2000 (?indicators=1 adds World Bank inputs). A time series: levels are not comparable between countries.',
     sample: `curl https://thehumanindex.org/api/historical/tr`,
   },
   {
@@ -74,7 +74,8 @@ const ENDPOINTS = [
 
 const DOWNLOADS = [
   { href: '/api/export?dataset=scores', name: 'Latest scores — all countries', detail: 'Composite, 5 domains, data coverage, Live score. CC BY-NC 4.0.' },
-  { href: '/api/export?dataset=historical', name: 'Historical structural index, 2000 to present', detail: 'Annual, all countries, 4 domains. CC BY-NC 4.0.' },
+  { href: '/api/export?dataset=historical', name: 'Historical structural index, 2000 to present', detail: `Annual, ${COUNTRY_COUNT} full-index countries, 4 domains. Not comparable between countries. CC BY-NC 4.0.` },
+  { href: '/api/export?dataset=historical&scope=all', name: 'Historical structural index, every country that has one', detail: 'Same file, wider scope. A time series per country: levels are not comparable between countries. CC BY-NC 4.0.' },
   { href: '/api/export?dataset=worldbank', name: 'World Bank inputs, 2000 to present', detail: 'Raw annual values + 0–100 stress scores for 16 indicators. World Bank Open Data, CC BY 4.0.' },
 ];
 

@@ -9,6 +9,11 @@
  * historical / worldbank cover the full-index countries by default; scope=all
  * adds every structural-only country, country=<iso2> works for any of them.
  *
+ * Structural scores (historical, and stress_score_0_100 in worldbank) are time
+ * series per country: levels are NOT comparable between countries. The files
+ * say so in the X-Comparability header; adding a comment line to the CSV
+ * would break parsers.
+ *
  * Raw values from proprietary reference sources (Gallup, Edelman,
  * DataReportal, McKinsey, IHME, WVS, OECD Better Life…) are deliberately NOT
  * exported in bulk — only our normalised/derived scores and openly licensed
@@ -24,7 +29,10 @@ export const maxDuration = 60; // scope=all pages through ~80k rows
 
 const META = ['economic', 'social', 'mental', 'technological', 'environmental'] as const;
 
-function csvResponse(name: string, body: string | ReadableStream<Uint8Array>, license: string) {
+// ASCII only: header value.
+const PER_COUNTRY_ONLY = { 'X-Comparability': 'Time series per country. Levels are not comparable between countries; read the change over time.' };
+
+function csvResponse(name: string, body: string | ReadableStream<Uint8Array>, license: string, extra: Record<string, string> = {}) {
   return new Response(body, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
@@ -33,8 +41,9 @@ function csvResponse(name: string, body: string | ReadableStream<Uint8Array>, li
       'X-License': license,
       // Open data: let other sites and tools (archives, notebooks) fetch the CSV directly.
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Expose-Headers': 'X-License, Content-Disposition',
+      'Access-Control-Expose-Headers': 'X-License, X-Comparability, Content-Disposition',
       Link: '<https://thehumanindex.org/methodology>; rel="describedby"',
+      ...extra,
     },
   });
 }
@@ -97,7 +106,7 @@ export async function GET(req: Request) {
       ...['economic', 'social', 'mental', 'environmental'].map(m => (r.meta as Record<string, { value: number | null }>)[m]?.value ?? null),
       r.indicators_used, r.indicators_total, r.method_version]);
     return csvResponse(`thi-historical-annual${suffix}-${today}.csv`, toCsv(
-      ['iso2', 'year', 'historical_index', 'economic', 'social', 'mental', 'environmental', 'indicators_used', 'indicators_total', 'method_version'], rows), 'CC BY-NC 4.0');
+      ['iso2', 'year', 'historical_index', 'economic', 'social', 'mental', 'environmental', 'indicators_used', 'indicators_total', 'method_version'], rows), 'CC BY-NC 4.0', PER_COUNTRY_ONLY);
   }
 
   if (dataset === 'worldbank') {
@@ -126,7 +135,7 @@ export async function GET(req: Request) {
         batch = next.data ?? [];
       },
     });
-    return csvResponse(`thi-worldbank-annual${suffix}-${today}.csv`, stream, 'World Bank Open Data, CC BY 4.0');
+    return csvResponse(`thi-worldbank-annual${suffix}-${today}.csv`, stream, 'World Bank Open Data, CC BY 4.0', PER_COUNTRY_ONLY);
   }
 
   return new Response('Unknown dataset. Use scores | historical | worldbank.', { status: 400 });

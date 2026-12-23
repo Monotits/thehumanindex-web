@@ -433,7 +433,24 @@ export default function MethodologyPage() {
             The site publishes two scores. The <strong>full index</strong> covers {FULL_INDEX_CODES.size} countries and draws on many sources,
             including surveys. The <strong>structural index</strong> is the historical series above, computed the same way for every country
             the World Bank data can support, those {FULL_INDEX_CODES.size} included. Countries with only the structural index are labelled so
-            on their page, and the <Link href="/countries/structural">structural ranking</Link> shows how many countries are scored.
+            on their page, and the <Link href="/countries/structural">directory</Link> lists every country that has one.
+          </p>
+          <p>
+            <strong>The structural index is published as a per-country time series only.</strong> It answers how a country has changed
+            against its own past. It does not support comparisons between countries, so we publish no list ordered by it, no group
+            averages and no stress bands for it. The reasons:
+          </p>
+          <ul>
+            <li>The {HSI_INPUTS_TOTAL} series and their normalisation bounds were chosen for the {FULL_INDEX_CODES.size} full-index countries, most of them rich.</li>
+            <li>Low birth rates count as stress and high ones do not, so countries with young populations start lower.</li>
+            <li>Low CO₂ per head counts as low stress even where it reflects lack of energy, and the World Bank&apos;s renewable share includes traditional wood and charcoal.</li>
+            <li>Suicide, homicide and alcohol figures are under-reported or modelled in many countries, which also reads as low stress.</li>
+            <li>War, displacement and repression are not among the inputs and only show indirectly.</li>
+          </ul>
+          <p>
+            Comparing a country with its own past removes much of this, but not all: when rising incomes replace fuelwood with fossil energy,
+            for example, the environmental domain goes up. The input table on each country page shows what moved.
+            Country comparisons and group averages on this site use the full index, for its {FULL_INDEX_CODES.size} countries only.
           </p>
           <p>A country gets a structural score for a year only if, within the 5-year carry-forward window:</p>
           <ul>
@@ -441,14 +458,15 @@ export default function MethodologyPage() {
             <li>at least half of the series in each of the four domains have a value (economic {DOMAIN_INPUTS.economic}, social {DOMAIN_INPUTS.social}, mental {DOMAIN_INPUTS.mental}, environmental {DOMAIN_INPUTS.environmental} series).</li>
           </ul>
           <p>
-            Countries below that line get no score and no page. Missing series are left out, never estimated, and the weights rescale over
-            what remains. Country names, regions and income groups follow the World Bank.
+            Countries below that line get no score and no page. Missing series are left out, never estimated or replaced by a neutral value,
+            and the weights rescale over what remains. A domain with fewer than half of its series is shown as &ldquo;not enough data&rdquo;.
+            Country names, regions and income groups follow the World Bank.
           </p>
-          <p>Known limits:</p>
+          <p>How to read the change:</p>
           <ul>
-            <li>The normalisation bounds were set for the {FULL_INDEX_CODES.size} full-index countries. Values beyond a bound count as 0 or 100, so differences between countries at the extremes are compressed.</li>
-            <li>The indicators were chosen with those countries in mind too. Low birth rates count as stress but high ones do not, and the World Bank&apos;s renewable energy share includes traditional wood and charcoal, so some low-income countries score lower on those two series than their conditions suggest.</li>
-            <li>War, displacement and repression are not among the inputs and only show indirectly.</li>
+            <li>When a series starts or stops being available, the score moves by itself. Each country page names those series and gives the change on the series available in both years.</li>
+            <li>Values beyond a normalisation bound count as 0 or 100. An input at a bound cannot register further moves in that direction, and country pages flag it.</li>
+            <li>That is why several high-fertility countries without homicide data have a social score of exactly 50.0: births per woman are at or beyond the lower bound (0), teenage births at or beyond the upper one (100), and 50 is their average, not a filled-in value.</li>
           </ul>
         </div>
       </section>
