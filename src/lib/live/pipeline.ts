@@ -28,6 +28,9 @@ export const DEFAULT_SIGNAL_WEIGHTS: Record<string, number> = {
 /** Live score needs at least this many SUBSTANTIVE signals (disasters excluded — see below). */
 export const MIN_SIGNALS = 2;
 
+/** Per-source budget. Adapters run in parallel inside a 60s function that also has to write the results. */
+export const SOURCE_TIMEOUT_MS = 14_000;
+
 export interface LiveCountryScore {
   countryCode: string;
   liveScore: number | null;
@@ -48,7 +51,7 @@ export async function runLivePipeline(input: {
   now?: Date;
 }): Promise<LiveRunResult> {
   const weights = input.weights ?? DEFAULT_SIGNAL_WEIGHTS;
-  const timeoutMs = input.timeoutMs ?? 30_000;
+  const timeoutMs = input.timeoutMs ?? SOURCE_TIMEOUT_MS;
 
   const results = await Promise.all(LIVE_ADAPTERS.map(async a => {
     const started = Date.now();

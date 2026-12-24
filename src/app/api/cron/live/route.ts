@@ -59,7 +59,7 @@ export async function GET(request: Request) {
       }
     }
 
-    const result = await runLivePipeline({ countryCodes, weights, timeoutMs: 35_000 });
+    const result = await runLivePipeline({ countryCodes, weights });
     const today = new Date().toISOString().slice(0, 10);
 
     if (dry || !sb) {

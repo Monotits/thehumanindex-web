@@ -17,6 +17,10 @@ export async function fetchText(url: string, timeoutMs: number, accept = '*/*'):
       throw new HttpError(res.status, `HTTP ${res.status} ${new URL(url).host}${body ? `: ${body}` : ''}`);
     }
     return await res.text();
+  } catch (e) {
+    // "This operation was aborted" names neither the host nor the limit.
+    if (controller.signal.aborted) throw new Error(`timeout after ${timeoutMs}ms: ${new URL(url).host}`);
+    throw e;
   } finally {
     clearTimeout(t);
   }
