@@ -342,7 +342,7 @@ try {
   assert.deepEqual([...FULL_INDEX_CODES].sort(), [...facts.TRACKED_COUNTRY_CODES].sort());
   // [members, tracked]: a typo in a list changes one of the two
   const SIZE = {
-    g7: [7, 7], g20: [19, 15], eu: [27, 7], 'euro-area': [21, 5], oecd: [38, 19], brics: [11, 4], nato: [32, 12],
+    g7: [7, 7], g20: [19, 15], oecd: [38, 19], nato: [32, 12],
   };
   assert.deepEqual(COUNTRY_GROUPS.map((g) => g.slug).sort(), Object.keys(SIZE).sort());
   for (const g of COUNTRY_GROUPS) {

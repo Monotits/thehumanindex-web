@@ -19,6 +19,14 @@ export const CURRENT_METHOD_VERSION = '2.4';
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    date: '2026-12-24', version: '2.4', kind: 'fix',
+    title: 'EU, euro area and BRICS group pages withdrawn',
+    detail:
+      'We track 7 of 27 EU members, 5 of 21 euro area members and 4 of 11 BRICS members. An average over so few members is not a fair picture of the group, so these three pages are gone and their addresses redirect to the group index. ' +
+      'The G7 (7 of 7), G20 (15 of 19), OECD (19 of 38) and NATO (12 of 32) pages remain, each stating how many members it covers.',
+    effect: 'None on any score.',
+  },
+  {
     date: '2026-12-23', version: '2.4', kind: 'methodology',
     title: 'AI nervousness added to Technological; weight unchanged',
     detail:

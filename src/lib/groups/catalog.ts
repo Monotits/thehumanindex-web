@@ -43,29 +43,10 @@ export const COUNTRY_GROUPS: CountryGroup[] = [
     note: 'The list has the 19 member countries. The European Union and the African Union are members too, but have no score. South Africa was not invited to the December 2026 summit; it maintains that it remains a member and is counted here.',
   },
   {
-    slug: 'eu', name: 'EU', adjective: 'EU', definite: 'the EU',
-    members: codes('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'),
-    source: { label: 'European Union', url: 'https://european-union.europa.eu/principles-countries-history/eu-countries_en' },
-  },
-  {
-    slug: 'euro-area', name: 'Euro area', adjective: 'euro area', definite: 'the euro area',
-    members: codes('AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES'),
-    source: { label: 'European Commission', url: 'https://economy-finance.ec.europa.eu/euro/eu-countries-and-euro_en' },
-  },
-  {
     slug: 'oecd', name: 'OECD', adjective: 'OECD', definite: 'the OECD',
     members: codes(`AU AT BE CA CL CO CR CZ DK EE FI FR DE GR HU IS IE IL IT JP KR LV LT LU MX NL NZ NO PL PT SK SI
       ES SE CH TR GB US`),
     source: { label: 'OECD', url: 'https://www.oecd.org/en/about/members-partners.html' },
-  },
-  {
-    slug: 'brics', name: 'BRICS', adjective: 'BRICS', definite: 'BRICS',
-    members: codes('BR RU IN CN ZA EG ET IR AE ID SA'),
-    source: {
-      label: 'Business Today, September 2026',
-      url: 'https://www.businesstoday.in/latest/trends/photo/brics-quietly-grew-from-5-countries-to-11-heres-exactly-who-joined-when-and-the-one-holdout-554989-2026-09-11',
-    },
-    note: 'The count of 11 follows the 2025 and 2026 presidencies and includes Saudi Arabia, whose officials have said it has not formally accepted membership.',
   },
   {
     slug: 'nato', name: 'NATO', adjective: 'NATO', definite: 'NATO',

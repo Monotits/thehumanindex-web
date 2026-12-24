@@ -62,6 +62,10 @@ const nextConfig = {
       { source: '/glossary/public-sentiment',      destination: '/glossary',                 permanent: true },
       // Regional structural rankings retired: levels are not comparable between countries.
       { source: '/countries/structural/:region',   destination: '/countries/structural',     permanent: true },
+      // Group pages withdrawn 2026-12-24: too few tracked members for a fair average.
+      { source: '/groups/eu',        destination: '/groups', permanent: true },
+      { source: '/groups/euro-area', destination: '/groups', permanent: true },
+      { source: '/groups/brics',     destination: '/groups', permanent: true },
       // Retired locale prefixes — see comment above.
       ...localeRedirects,
     ]
