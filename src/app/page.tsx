@@ -67,6 +67,8 @@ interface LayoffPreview {
   is_ai_driven: boolean;
   country_code: string | null;
   announcement_date: string;
+  source_name: string;
+  source_url: string;
 }
 
 async function loadHomeData(locale: string) {
@@ -210,12 +212,12 @@ async function loadHomeData(locale: string) {
   // 4. Layoff signals of the last 30 days (corroborated reports only).
   const layoffsRes = await sb
     .from('corporate_layoffs_curated')
-    .select('id, company, people_affected, is_ai_driven, country_code, announcement_date')
+    .select('id, company, people_affected, is_ai_driven, country_code, announcement_date, source_name, source_url')
     .neq('confidence_tier', 'rumored')
     .gte('announcement_date', windowStart())
     .order('announcement_date', { ascending: false })
     .limit(1000);
-  const layoffs = mergeReports((layoffsRes.data ?? []) as LayoffPreview[]).sort(bySizeThenDate);
+  const layoffs: LayoffPreview[] = mergeReports((layoffsRes.data ?? []) as LayoffPreview[]).sort(bySizeThenDate);
 
   const liveMap = await livePromise;
   const liveRows = Array.from(liveMap.values()).map((l) => {

@@ -34,7 +34,9 @@ const files = [
   'src/lib/layoffs.ts',
   'src/lib/decompose/index.ts',
   'src/lib/pulse/scoreNote.ts',
+  'src/lib/live/pipeline.ts',
 ];
+(async () => {
 try {
   try {
     execFileSync(
@@ -371,7 +373,7 @@ try {
     l('Ford Motor Co', 0, '2026-11-20'), l('Canva', 50, '2026-10-10'), l('Goodyear Tire & Rubber Co /oh/', null, '2026-11-21'),
   ]).sort(bySizeThenDate);
   assert.deepEqual(events.map((e) => [e.company, e.people_affected]), [
-    ['Canva', 1300], ['Ebay Inc', 800], ['Canva', 50], ['Goodyear Tire & Rubber Co /oh/', null], ['Ford Motor Co', 0],
+    ['Canva', 1300], ['eBay', 800], ['Canva', 50], ['Goodyear Tire & Rubber Co /oh/', null], ['Ford Motor Co', 0],
   ]);
   const t = layoffTotals(events);
   assert.deepEqual(t, { jobs: 2150, withSize: 3, withoutSize: 2, total: 5 });
@@ -440,7 +442,123 @@ try {
   assert.ok(pulseListNote([{ published_at: shift(1) }, { published_at: shift(-9) }]));
   }
 
+  {
+  // 14. Layoffs: company identity, merge rules, labels
+  const { bySizeThenDate, companyIdentity, formatPercent, layoffTotals, mergeReports, sourceLabel } = require(path.join(out, 'src/lib/layoffs.js'));
+  const key = (n) => companyIdentity(n).key;
+  for (const [a, b] of [
+    ['Ebay Inc', 'eBay'], ['Pagerduty, Inc.', 'PagerDuty'], ['Family Tree Service, INc.', 'Family Tree Service, Inc.'],
+    ['Federal Express Corporation - Rowland Heights', 'Federal Express Corporation'], ['Federal Express Corporation', 'FedEx Corp'],
+    ['Fiscalnote Holdings, Inc. (note, Notew)', 'FiscalNote'], ['Archer Aviation Inc. (190 W. Tasman Drive)', 'Archer Aviation Inc.'],
+    ['Capricor, Inc. - SD1', 'Capricor Therapeutics, Inc.'], ['Acme, L.L.C.', 'ACME Company Ltd'], ['The Gap, Inc.', 'Gap Inc.'],
+    ['Acme Foods Inc dba Best Bites', 'Acme Foods'], ['Goodyear Tire & Rubber Co /oh/', 'Goodyear Tire and Rubber'],
+  ]) assert.equal(key(a), key(b), `${a} != ${b}`);
+  for (const [a, b] of [
+    ['Vertex, Inc.', 'Vertex Pharmaceuticals Inc'], ['HV Randall Foods, LLC', 'Jobbers Meat Packing Co., (Randall Foods) LLC'],
+    ['Merlin, Inc.', 'Merlin Entertainments plc'], ['Delta Air Lines', 'Delta Dental'], ['Coca-Cola Co', 'Coca Foods Co'],
+    ['Alcon Research, Inc.', 'Alcon Inc'],
+  ]) assert.notEqual(key(a), key(b), `${a} == ${b}`);
+  assert.ok(key('Holdings Inc') && key('The Company') && key('Constructor'));
+
+  const row = (kind) => (company, people_affected, announcement_date, extra = {}) => ({
+    company, people_affected, announcement_date, is_ai_driven: false, id: `${company}${people_affected}${announcement_date}`,
+    source_name: { warn: 'California EDD WARN', sec: 'SEC EDGAR (8-K Item 2.05)', news: 'Reuters' }[kind],
+    source_url: kind === 'warn' ? 'https://edd.ca.gov/warn' : `https://${kind}.example/${encodeURIComponent(company)}/${announcement_date}`, ...extra,
+  });
+  const warn = row('warn'), sec = row('sec'), news = row('news');
+  const sizes = (...rows) => mergeReports(rows).map((r) => r.people_affected);
+
+  assert.deepEqual(sizes(warn('Acme Inc - Fresno', 50, '2026-12-01'), warn('Acme Inc - Chino', 50, '2026-12-01'), warn('Acme Inc', 20, '2026-12-01')), [120]);
+  assert.deepEqual(sizes(warn('Acme', 50, '2026-12-01'), warn('Acme', 50, '2026-12-01')), [50]); // repeat
+  assert.deepEqual(sizes(warn('Acme - Chino', 50, '2026-12-01'), warn('Acme - Chino', 70, '2026-12-04')), [70]); // amended
+  assert.deepEqual(sizes(warn('Acme', 50, '2026-12-01'), warn('Acme', 70, '2026-12-16')), [70, 50]); // outside the window
+  assert.deepEqual(sizes(warn('Acme', 50, '2026-12-01'), warn('Acme - Chino', 60, '2026-12-01'), sec('Acme Inc', 400, '2026-12-03')), [400]);
+  assert.deepEqual(sizes(warn('Acme', 50, '2026-12-01'), warn('Acme - Chino', 60, '2026-12-01'), sec('Acme Inc', null, '2026-12-03')), [110]);
+  assert.deepEqual(sizes(warn('Acme', 50, '2026-12-01'), news('Acme', 900, '2026-12-02')), [900]);
+  assert.deepEqual(sizes(warn('Acme', 50, '2026-12-01'), news('Acme', 30, '2026-12-02')), [50]);
+  // dba joins the two names it states; two operators of one brand stay apart
+  assert.equal(mergeReports([warn('Acme LLC', 10, '2026-12-01'), warn('Best Bites', 20, '2026-12-01'), warn('Acme LLC dba Best Bites', 5, '2026-12-01')]).length, 1);
+  assert.equal(mergeReports([warn('Acme LLC dba Best Bites', 10, '2026-12-01'), warn('Zeta LLC dba Best Bites', 20, '2026-12-01')]).length, 2);
+
+  // Rows on /layoffs on 2026-12-24
+  const live = [
+    warn('Wisk Aero LLC', 306, '2026-12-03'), warn('Archer Aviation Inc. (190 W. Tasman Drive)', 60, '2026-12-03'), sec('Archer Aviation Inc.', null, '2026-12-04', { workforce_percent: 20 }),
+    warn('Federal Express Corporation - Rowland Heights', 142, '2026-11-30'), warn('Federal Express Corporation', 89, '2026-11-30'),
+    warn('Capricor, Inc. - SD1', 88, '2026-12-09'), sec('Capricor Therapeutics, Inc.', null, '2026-12-14'),
+    warn('Alumis Inc', 79, '2026-12-09'), sec('Alumis Inc.', null, '2026-12-09'),
+    warn('HV Randall Foods, LLC', 151, '2026-11-29'), warn('Jobbers Meat Packing Co., (Randall Foods) LLC', 135, '2026-11-29'),
+    warn('Family Tree Service, INc.', 96, '2026-11-30'), warn('Family Tree Service, Inc.', 63, '2026-12-15'),
+    sec('Vertex, Inc.', 140, '2026-12-10'), sec('Del Monte Corp', null, '2026-12-15'),
+  ];
+  const merged = mergeReports(live).sort(bySizeThenDate);
+  assert.deepEqual(mergeReports([...live].reverse()).sort(bySizeThenDate), merged); // input order does not matter
+  assert.deepEqual(merged.map((r) => [r.company, r.people_affected, r.sources.length]), [
+    ['Archer Aviation Inc.', 366, 2], ['Federal Express Corporation', 231, 1], ['HV Randall Foods, LLC', 151, 1], ['Vertex, Inc.', 140, 1],
+    ['Jobbers Meat Packing Co., (Randall Foods) LLC', 135, 1], ['Family Tree Service, INc.', 96, 1], ['Capricor Therapeutics, Inc.', 88, 2],
+    ['Alumis Inc.', 79, 2], ['Family Tree Service, Inc.', 63, 1], ['Del Monte Corp', null, 1],
+  ]);
+  assert.equal(merged[0].workforce_percent, 20);
+  assert.deepEqual(layoffTotals(merged), { jobs: 1349, withSize: 9, withoutSize: 1, total: 10 });
+
+  const label = (source_name, source_url) => sourceLabel({ source_name, source_url });
+  assert.equal(label('HN Layoffs', 'https://www.rockpapershotgun.com/x'), 'rockpapershotgun.com, via Hacker News');
+  assert.equal(label('HN Layoffs', 'https://news.ycombinator.com/item?id=1'), 'Hacker News');
+  assert.equal(label('HN Layoffs', 'not a url'), 'Hacker News');
+  assert.equal(label('California EDD WARN', 'https://edd.ca.gov/'), 'California EDD WARN');
+  assert.deepEqual([7, 7.5, 43.04, 20].map(formatPercent), ['7%', '7.5%', '43%', '20%']);
+  }
+
+  {
+  // 15. ECB rates: both formats give the same series; a hung API cannot sink the source
+  const { ecbFxAdapter, hedged, parseEcbCsv, parseEcbHistXml } = require(path.join(out, 'src/lib/live/sources/ecbFx.js'));
+  // Real rates of 18, 21 and 22 Dec 2026, read from eurofxref-hist-90d.xml (same format as eurofxref-hist.xml).
+  // The markup, the CSV envelope and the 2014 day are rebuilt by hand.
+  const CCY = ['USD', 'JPY', 'GBP', 'TRY', 'BRL', 'KRW'];
+  const REAL = [['2026-12-22', 1.069, 172.84, 0.83609, 55.0132, 6.0686, 1431.26], ['2026-12-21', 1.0707, 173.05, 0.83743, 55.0748, 6.0768, 1427.52], ['2026-12-18', 1.0704, 172.87, 0.83648, 55.0372, 6.0752, 1439.74]];
+  const xmlOf = (days) => `<?xml version="1.0" encoding="UTF-8"?>\n<gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><gesmes:subject>Reference rates</gesmes:subject><Cube>${days.map(([d, ...v]) => `<Cube time="${d}">${v.map((x, i) => `<Cube currency="${CCY[i]}" rate="${x}"/>`).join('')}</Cube>`).join('')}</Cube></gesmes:Envelope>`;
+  const csvOf = (days) => ['KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE', ...days.flatMap(([d, ...v]) => v.map((x, i) => `EXR.D.${CCY[i]}.EUR.SP00.A,D,${CCY[i]},EUR,SP00,A,${d},${x}`))].join('\r\n');
+  const xml = parseEcbHistXml(xmlOf([...REAL, ['2014-12-31', 1.2, 145, 0.78, 2.8, 3.2, 1300]]), new Set(['USD', 'JPY', 'TRY']), '2015-01-01');
+  assert.deepEqual([...xml.keys()], ['USD', 'JPY', 'TRY']);
+  assert.deepEqual([...xml.get('USD')], REAL.map((r) => [r[0], r[1]]));
+  assert.equal(xml.get('TRY').get('2026-12-22'), 55.0132);
+  assert.deepEqual([...parseEcbCsv(csvOf(REAL)).get('USD')], [...xml.get('USD')]);
+  assert.throws(() => parseEcbHistXml('<html>Access denied</html>', new Set(['USD']), '2015-01-01'), /no USD/);
+  assert.throws(() => parseEcbCsv(''), /no USD/);
+
+  const never = () => new Promise(() => {});
+  const fail = (m) => async () => { throw new Error(m); };
+  let backups = 0;
+  assert.equal(await hedged(async () => 'api', async () => { backups++; return 'file'; }, 20), 'api');
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(backups, 0); // no second download when the API answers
+  assert.equal(await hedged(never, async () => 'file', 10), 'file');
+  assert.equal(await hedged(fail('x'), async () => 'file', 60_000), 'file');
+  await assert.rejects(hedged(fail('api down'), fail('file down'), 60_000), /api down \| file down/);
+
+  // Whole adapter with a stub network: 600 synthetic business days ending on the real ones
+  const days = [...REAL];
+  for (let t = Date.parse('2026-12-17'), i = 0; days.length < 600; t -= 864e5) {
+    if ([0, 6].includes(new Date(t).getUTCDay())) continue;
+    const w = 1 + 0.05 * Math.sin(i++ / 40);
+    days.push([new Date(t).toISOString().slice(0, 10), 1.07, 172 * w, 0.83 * w, 50 * w, 6 * w, 1400 * w]);
+  }
+  const realFetch = globalThis.fetch;
+  const run = async (api) => {
+    globalThis.fetch = async (u) => (String(u).includes('data-api') ? api() : new Response(xmlOf(days)));
+    try { return await ecbFxAdapter.fetch({ countryCodes: ['TR', 'JP', 'US'], timeoutMs: 3_000, now: new Date('2026-12-23T08:00:00Z') }); } finally { globalThis.fetch = realFetch; }
+  };
+  const viaApi = await run(async () => new Response(csvOf(days)));
+  const viaFile = await run(async () => new Response('busy', { status: 503 }));
+  assert.equal(viaFile.health.status, 'ok');
+  assert.deepEqual(viaFile.observations.map((o) => [o.countryCode, o.stressScore, o.referenceDate]), viaApi.observations.map((o) => [o.countryCode, o.stressScore, o.referenceDate]));
+  assert.equal(viaFile.observations.length, 2);
+  assert.match(viaFile.observations[0].payload.source, /eurofxref-hist/);
+  const { SOURCE_TIMEOUT_MS } = require(path.join(out, 'src/lib/live/pipeline.js'));
+  assert.ok(SOURCE_TIMEOUT_MS <= 15_000);
+  }
+
   console.log('✓ regression checks passed');
 } finally {
   rmSync(out, { recursive: true, force: true });
 }
+})().catch((e) => { console.error(e); process.exitCode = 1; });

@@ -4,7 +4,7 @@ import { MetaCategoryBadge } from '@/components/ui/MetaCategoryBadge';
 import { SourceAttribution } from '@/components/ui/SourceAttribution';
 import { cn } from '@/lib/ui/cn';
 import { displayCompany } from '@/lib/ui/company';
-import { bySizeThenDate, hasSize, layoffTotals, LAYOFF_WINDOW_DAYS, mergeReports, totalsSentence, windowStart } from '@/lib/layoffs';
+import { bySizeThenDate, formatPercent, hasSize, layoffTotals, LAYOFF_WINDOW_DAYS, mergeReports, sourceLabel, totalsSentence, windowStart, type SourceLink } from '@/lib/layoffs';
 
 // ISR: content is English-only (getActiveLocale() is pinned), so nothing here
 // depends on the request. Cached pages answer crawlers in ~100ms instead of 1.5-2s.
@@ -39,7 +39,7 @@ async function loadData() {
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const sbKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!sbUrl || !sbKey) {
-    return { layoffs: [] as LayoffRow[], recent: [] as LayoffRow[], countries: new Map<string, CountryRow>() };
+    return { layoffs: [] as LayoffRow[], recent: [] as (LayoffRow & { sources: SourceLink[] })[], countries: new Map<string, CountryRow>() };
   }
   const sb = createClient(sbUrl, sbKey);
 
@@ -144,6 +144,12 @@ export default async function LayoffsPage() {
     weekBuckets.get(k)!.push(l);
   }
   for (const items of weekBuckets.values()) items.sort(bySizeThenDate);
+  // Merged over the whole list, so an event reported in two weeks counts once.
+  const weekTotals = new Map<string, number>();
+  for (const l of mergeReports(layoffs.filter((x) => x.confidence_tier !== 'rumored'))) {
+    const k = weekBucketKey(l.announcement_date);
+    weekTotals.set(k, (weekTotals.get(k) ?? 0) + (l.people_affected ?? 0));
+  }
   const weekKeys = Array.from(weekBuckets.keys()).sort().reverse();
 
   return (
@@ -235,8 +241,9 @@ export default async function LayoffsPage() {
         <section id="table" className="max-w-screen mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border scroll-mt-24">
           <h2 className="font-serif text-2xl sm:text-3xl font-semibold mb-2">Last {LAYOFF_WINDOW_DAYS} days</h2>
           <p className="text-foreground-muted max-w-2xl mb-6">
-            {totalsSentence(totals)} Reports about the same company within a week count as one announcement;
-            unconfirmed reports are left out.
+            {totalsSentence(totals)} Reports about the same company within a week count as one announcement:
+            WARN sites are added together, and a company-wide SEC figure replaces them. Unconfirmed
+            reports are left out.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
@@ -258,9 +265,14 @@ export default async function LayoffsPage() {
                     </td>
                     <td className="py-2.5 pr-4 text-right font-mono tabular-nums">{hasSize(l) ? l.people_affected!.toLocaleString('en-US') : '—'}</td>
                     <td className="py-2.5 pr-4 text-foreground-muted">
-                      <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 decoration-foreground-subtle/40 hover:text-foreground">
-                        {l.source_name}
-                      </a>
+                      {l.sources.map((s, i) => (
+                        <span key={s.url}>
+                          {i > 0 && '; '}
+                          <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 decoration-foreground-subtle/40 hover:text-foreground">
+                            {s.label}
+                          </a>
+                        </span>
+                      ))}
                     </td>
                   </tr>
                 ))}
@@ -288,7 +300,7 @@ export default async function LayoffsPage() {
           <div className="space-y-12">
             {weekKeys.map((wk) => {
               const items = weekBuckets.get(wk)!;
-              const weekTotal = mergeReports(items.filter((l) => l.confidence_tier !== 'rumored')).reduce((s, l) => s + (l.people_affected ?? 0), 0);
+              const weekTotal = weekTotals.get(wk) ?? 0;
               return (
                 <div key={wk}>
                   <div className="flex items-baseline justify-between mb-4 flex-wrap gap-2">
@@ -447,7 +459,7 @@ function LayoffRowItem({
             </span>
           ))}
           <SourceAttribution
-            source={layoff.source_name}
+            source={sourceLabel(layoff)}
             href={layoff.source_url}
             referenceDate={layoff.announcement_date}
             variant="inline"
@@ -473,7 +485,7 @@ function LayoffRowItem({
                 % of staff
               </div>
               <div className="font-mono tabular-nums text-base text-foreground-muted whitespace-nowrap">
-                {layoff.workforce_percent.toFixed(1)}%
+                {formatPercent(layoff.workforce_percent)}
               </div>
             </div>
           </>
